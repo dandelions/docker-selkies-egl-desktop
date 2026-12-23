@@ -3,6 +3,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 export DISPLAY="${DISPLAY:-:20}"
+/usr/local/bin/selkies-sync-user-apps
+export PATH="${HOME}/.local/bin:${PATH}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-ubuntu}"
 until [ -f "${XDG_RUNTIME_DIR}/container-env" ]; do sleep 0.5; done
 # shellcheck disable=SC1091  # written by container-entrypoint.sh at startup

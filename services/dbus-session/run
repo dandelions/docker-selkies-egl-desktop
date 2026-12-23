@@ -8,6 +8,12 @@
 # session services, a shell attached to the container, and the launcher behind
 # the dashboards' apps panel all export the same address without sharing an
 # environment, which a dbus-launch per session would not give them.
+# /home/ubuntu may be mounted after the image was built. Copy the image's
+# application payload before any session service reads the application menu.
+/usr/local/bin/selkies-sync-user-apps
+user_local_target="${HOME}/.local"
+export PATH="${user_local_target}/bin:${PATH}"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-ubuntu}"
 mkdir -p "${XDG_RUNTIME_DIR}"
 chmod 700 "${XDG_RUNTIME_DIR}" 2>/dev/null || true

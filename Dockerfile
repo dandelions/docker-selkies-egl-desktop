@@ -8,8 +8,24 @@ FROM ${BASE_IMAGE}
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive \
-    PATH=/home/ubuntu/.local/bin:${PATH} \
+    PATH=/home/ubuntu/.local/bin:/opt/selkies-user-local/bin:${PATH} \
     APPIMAGE_EXTRACT_AND_RUN=1
+
+COPY services/ /etc/service/
+RUN chmod 0755 /etc/service/dbus-session/run /etc/service/plasma/run && \
+    printf '%s\n' '#!/bin/bash' \
+        'set -eu' \
+        'source_dir=/opt/selkies-user-local' \
+        'target_dir="${HOME}/.local"' \
+        'lock_dir=/tmp/selkies-user-apps-sync.lock' \
+        'while ! mkdir "${lock_dir}" 2>/dev/null; do sleep 0.1; done' \
+        'trap '\''rmdir "${lock_dir}" 2>/dev/null || true'\'' EXIT' \
+        'mkdir -p "${target_dir}"' \
+        'test -w "${target_dir}"' \
+        'cp -a "${source_dir}/." "${target_dir}/"' \
+        'update-desktop-database "${target_dir}/share/applications" 2>/dev/null || true' \
+        > /usr/local/bin/selkies-sync-user-apps && \
+    chmod 0755 /usr/local/bin/selkies-sync-user-apps
 
 RUN rm -f /usr/bin/sudo && \
     apt-get update && \
@@ -92,21 +108,21 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         libxkbcommon-x11-0 && \
     locale-gen zh_CN.UTF-8 && \
     update-locale LANG=zh_CN.UTF-8 && \
-    install -d -m 0755 -o 1000 -g 1000 /home/ubuntu/.local/bin /home/ubuntu/.local/opt && \
-    printf '%s\\n' '#!/bin/sh' \
+    install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/bin /opt/selkies-user-local/opt && \
+    printf '%s\n' '#!/bin/sh' \
         'set -eu' \
         'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
         'export PATH="$helper_dir:$PATH"' \
         'exec /usr/bin/onboard "$@"' \
-        > /home/ubuntu/.local/bin/onboard && \
-    printf '%s\\n' '#!/bin/sh' \
+        > /opt/selkies-user-local/bin/onboard && \
+    printf '%s\n' '#!/bin/sh' \
         'set -eu' \
         'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
         'export PATH="$helper_dir:$PATH"' \
         'exec /usr/bin/onboard-settings "$@"' \
-        > /home/ubuntu/.local/bin/onboard-settings && \
-    install -d -m 0755 -o 1000 -g 1000 /home/ubuntu/.local/lib/onboard-bwrap && \
-    printf '%s\\n' '#!/bin/sh' \
+        > /opt/selkies-user-local/bin/onboard-settings && \
+    install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/lib/onboard-bwrap && \
+    printf '%s\n' '#!/bin/sh' \
         'set -eu' \
         'while [ "$#" -gt 0 ]; do' \
         '    if [ "$1" = "--seccomp" ]; then' \
@@ -116,13 +132,31 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         '    shift' \
         'done' \
         'exit 127' \
-        > /home/ubuntu/.local/lib/onboard-bwrap/bwrap && \
-    chmod 0755 /home/ubuntu/.local/bin/onboard /home/ubuntu/.local/bin/onboard-settings \
-        /home/ubuntu/.local/lib/onboard-bwrap/bwrap && \
+        > /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
+    chmod 0755 /opt/selkies-user-local/bin/onboard /opt/selkies-user-local/bin/onboard-settings \
+        /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
+    install -d -m 0755 /usr/lib/onboard && \
+    dpkg-divert --package onboard --add --rename \
+        --divert /usr/lib/onboard/onboard-system /usr/bin/onboard && \
+    dpkg-divert --package onboard --add --rename \
+        --divert /usr/lib/onboard/onboard-settings-system /usr/bin/onboard-settings && \
+    printf '%s\n' '#!/bin/sh' \
+        'set -eu' \
+        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
+        'export PATH="$helper_dir:$PATH"' \
+        'exec /usr/lib/onboard/onboard-system "$@"' \
+        > /usr/bin/onboard && \
+    printf '%s\n' '#!/bin/sh' \
+        'set -eu' \
+        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
+        'export PATH="$helper_dir:$PATH"' \
+        'exec /usr/lib/onboard/onboard-settings-system "$@"' \
+        > /usr/bin/onboard-settings && \
+    chmod 0755 /usr/bin/onboard /usr/bin/onboard-settings && \
     install -d -m 0755 /usr/lib/variety && \
     dpkg-divert --package variety --add --rename \
         --divert /usr/lib/variety/variety-system /usr/bin/variety && \
-    printf '%s\\n' '#!/bin/sh' \
+    printf '%s\n' '#!/bin/sh' \
         'set -eu' \
         'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
         'export PATH="$helper_dir:$PATH"' \
@@ -135,15 +169,15 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             jq -r '.assets[] | select(.name | test("scrcpy-linux-x86_64.*\\.tar\\.gz$")) | .browser_download_url' | head -n 1)" && \
         test -n "${SCRCPY_URL}" && \
         curl --fail --location "${SCRCPY_URL}" -o /tmp/scrcpy.tar.gz && \
-        install -d -m 0755 -o 1000 -g 1000 /home/ubuntu/.local/opt/scrcpy && \
-        tar -xzf /tmp/scrcpy.tar.gz -C /home/ubuntu/.local/opt/scrcpy --strip-components=1 && \
-        ln -s /home/ubuntu/.local/opt/scrcpy/scrcpy /home/ubuntu/.local/bin/scrcpy && \
+        install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/opt/scrcpy && \
+        tar -xzf /tmp/scrcpy.tar.gz -C /opt/selkies-user-local/opt/scrcpy --strip-components=1 && \
+        ln -s /opt/selkies-user-local/opt/scrcpy/scrcpy /opt/selkies-user-local/bin/scrcpy && \
         MAGPIE_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/yetone/magpie/releases/latest | \
             jq -r '.assets[] | select(.name == "magpie-linux-amd64") | .browser_download_url' | head -n 1)" && \
         test -n "${MAGPIE_URL}" && \
-        curl --fail --location "${MAGPIE_URL}" -o /home/ubuntu/.local/bin/magpie && \
-        chmod 0755 /home/ubuntu/.local/bin/magpie && \
+        curl --fail --location "${MAGPIE_URL}" -o /opt/selkies-user-local/bin/magpie && \
+        chmod 0755 /opt/selkies-user-local/bin/magpie && \
         LIVEAGENT_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/Stack-Cairn/LiveAgent/releases/latest | \
             jq -r '.assets[] | select(.name | endswith("Linux-x86_64.AppImage")) | .browser_download_url' | head -n 1)" && \
@@ -151,7 +185,7 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         curl --fail --location "${LIVEAGENT_URL}" -o /tmp/liveagent.AppImage && \
         chmod 0755 /tmp/liveagent.AppImage && \
         (cd /tmp && ./liveagent.AppImage --appimage-extract >/dev/null) && \
-        install -m 0755 -o 1000 -g 1000 /tmp/liveagent.AppImage /home/ubuntu/.local/bin/liveagent && \
+        install -m 0755 -o 1000 -g 1000 /tmp/liveagent.AppImage /opt/selkies-user-local/bin/liveagent && \
         OPENIDEA_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/l0ng-ai/openidea/releases/latest | \
             jq -r '.assets[] | select(.name | test("OpenIDEA_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
@@ -176,53 +210,53 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         test -n "${PDG2PDF_URL}" && \
         curl --fail --location "${PDG2PDF_URL}" -o /tmp/pdg2pdf.deb && \
         install -d -m 0755 -o 1000 -g 1000 \
-            /home/ubuntu/.local/opt/openidea \
-            /home/ubuntu/.local/opt/lx-music \
-            /home/ubuntu/.local/opt/obsidian \
-            /home/ubuntu/.local/opt/synology-drive \
-            /home/ubuntu/.local/opt/pdg2pdf \
-            /home/ubuntu/.local/share/applications \
-            /home/ubuntu/.local/share/icons/hicolor/256x256/apps \
-            /home/ubuntu/.local/share/icons/hicolor/512x512/apps && \
+            /opt/selkies-user-local/opt/openidea \
+            /opt/selkies-user-local/opt/lx-music \
+            /opt/selkies-user-local/opt/obsidian \
+            /opt/selkies-user-local/opt/synology-drive \
+            /opt/selkies-user-local/opt/pdg2pdf \
+            /opt/selkies-user-local/share/applications \
+            /opt/selkies-user-local/share/icons/hicolor/256x256/apps \
+            /opt/selkies-user-local/share/icons/hicolor/512x512/apps && \
         install -m 0644 -o 1000 -g 1000 \
             /tmp/squashfs-root/usr/share/icons/hicolor/512x512/apps/liveagent.png \
-            /home/ubuntu/.local/share/icons/hicolor/512x512/apps/liveagent.png && \
+            /opt/selkies-user-local/share/icons/hicolor/512x512/apps/liveagent.png && \
         sed 's#^Exec=.*#Exec=/home/ubuntu/.local/bin/liveagent#' \
             /tmp/squashfs-root/usr/share/applications/LiveAgent.desktop \
-            > /home/ubuntu/.local/share/applications/LiveAgent.desktop && \
-        chown 1000:1000 /home/ubuntu/.local/share/applications/LiveAgent.desktop && \
-        dpkg-deb -x /tmp/openidea.deb /home/ubuntu/.local/opt/openidea && \
-        dpkg-deb -x /tmp/lx-music.deb /home/ubuntu/.local/opt/lx-music && \
-        dpkg-deb -x /tmp/obsidian.deb /home/ubuntu/.local/opt/obsidian && \
-        dpkg-deb -x /tmp/synology-drive.deb /home/ubuntu/.local/opt/synology-drive && \
+            > /opt/selkies-user-local/share/applications/LiveAgent.desktop && \
+        chown 1000:1000 /opt/selkies-user-local/share/applications/LiveAgent.desktop && \
+        dpkg-deb -x /tmp/openidea.deb /opt/selkies-user-local/opt/openidea && \
+        dpkg-deb -x /tmp/lx-music.deb /opt/selkies-user-local/opt/lx-music && \
+        dpkg-deb -x /tmp/obsidian.deb /opt/selkies-user-local/opt/obsidian && \
+        dpkg-deb -x /tmp/synology-drive.deb /opt/selkies-user-local/opt/synology-drive && \
         install -m 0644 -o 1000 -g 1000 \
-            /home/ubuntu/.local/opt/synology-drive/opt/Synology/SynologyDrive/package/cloudstation/images/app_icon/Drive_512.png \
-            /home/ubuntu/.local/share/icons/hicolor/512x512/apps/synology-drive.png && \
+            /opt/selkies-user-local/opt/synology-drive/opt/Synology/SynologyDrive/package/cloudstation/images/app_icon/Drive_512.png \
+            /opt/selkies-user-local/share/icons/hicolor/512x512/apps/synology-drive.png && \
         install -m 0644 -o 1000 -g 1000 \
-            /home/ubuntu/.local/opt/synology-drive/opt/Synology/SynologyDrive/package/cloudstation/images/app_icon/Drive_256.png \
-            /home/ubuntu/.local/share/icons/hicolor/256x256/apps/synology-drive.png && \
-        dpkg-deb -x /tmp/pdg2pdf.deb /home/ubuntu/.local/opt/pdg2pdf && \
-        printf '%s\\n' '#!/bin/sh' \
-            'exec "$HOME/.local/opt/openidea/usr/bin/openidea" "$@"' \
-            > /home/ubuntu/.local/bin/openidea && \
-        printf '%s\\n' '#!/bin/sh' \
-            'app_dir="$HOME/.local/opt/lx-music/opt/lx-music-desktop"' \
+            /opt/selkies-user-local/opt/synology-drive/opt/Synology/SynologyDrive/package/cloudstation/images/app_icon/Drive_256.png \
+            /opt/selkies-user-local/share/icons/hicolor/256x256/apps/synology-drive.png && \
+        dpkg-deb -x /tmp/pdg2pdf.deb /opt/selkies-user-local/opt/pdg2pdf && \
+        printf '%s\n' '#!/bin/sh' \
+            'exec "/opt/selkies-user-local/opt/openidea/usr/bin/openidea" "$@"' \
+            > /opt/selkies-user-local/bin/openidea && \
+        printf '%s\n' '#!/bin/sh' \
+            'app_dir="/opt/selkies-user-local/opt/lx-music/opt/lx-music-desktop"' \
             'cd "$app_dir"' \
             'exec "$app_dir/lx-music-desktop" --no-sandbox "$@"' \
-            > /home/ubuntu/.local/bin/lx-music && \
-        printf '%s\\n' '#!/bin/sh' \
-            'exec "$HOME/.local/opt/obsidian/opt/Obsidian/obsidian" --no-sandbox "$@"' \
-            > /home/ubuntu/.local/bin/obsidian && \
-        printf '%s\\n' '#!/bin/sh' \
+            > /opt/selkies-user-local/bin/lx-music && \
+        printf '%s\n' '#!/bin/sh' \
+            'exec "/opt/selkies-user-local/opt/obsidian/opt/Obsidian/obsidian" --no-sandbox "$@"' \
+            > /opt/selkies-user-local/bin/obsidian && \
+        printf '%s\n' '#!/bin/sh' \
             'set -eu' \
-            'app_dir="$HOME/.local/opt/synology-drive/opt/Synology/SynologyDrive"' \
+            'app_dir="/opt/selkies-user-local/opt/synology-drive/opt/Synology/SynologyDrive"' \
             'export LD_LIBRARY_PATH="$app_dir/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"' \
             'cd "$app_dir"' \
             'exec "$app_dir/bin/launcher" "$@"' \
-            > /home/ubuntu/.local/bin/synology-drive && \
-        printf '%s\\n' '#!/bin/sh' \
+            > /opt/selkies-user-local/bin/synology-drive && \
+        printf '%s\n' '#!/bin/sh' \
             'set -eu' \
-            'app_dir="$HOME/.local/opt/pdg2pdf/usr/lib/pdg2pdf"' \
+            'app_dir="/opt/selkies-user-local/opt/pdg2pdf/usr/lib/pdg2pdf"' \
             'python_version="$(python3 -c '\''import sys; print(f"{sys.version_info.major}{sys.version_info.minor}")'\'')"' \
             'vendor="$app_dir/vendor/py${python_version}"' \
             'if [ ! -d "$vendor" ]; then' \
@@ -231,10 +265,10 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             'fi' \
             'export PYTHONPATH="$vendor:$app_dir${PYTHONPATH:+:$PYTHONPATH}"' \
             'exec python3 -m pdg2pdf.cli --gui "$@"' \
-            > /home/ubuntu/.local/bin/pdg2pdf-gui && \
-        printf '%s\\n' '#!/bin/sh' \
+            > /opt/selkies-user-local/bin/pdg2pdf-gui && \
+        printf '%s\n' '#!/bin/sh' \
             'set -eu' \
-            'app_dir="$HOME/.local/opt/pdg2pdf/usr/lib/pdg2pdf"' \
+            'app_dir="/opt/selkies-user-local/opt/pdg2pdf/usr/lib/pdg2pdf"' \
             'python_version="$(python3 -c '\''import sys; print(f"{sys.version_info.major}{sys.version_info.minor}")'\'')"' \
             'vendor="$app_dir/vendor/py${python_version}"' \
             'if [ ! -d "$vendor" ]; then' \
@@ -243,24 +277,24 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             'fi' \
             'export PYTHONPATH="$vendor:$app_dir${PYTHONPATH:+:$PYTHONPATH}"' \
             'exec python3 -m pdg2pdf.cli "$@"' \
-            > /home/ubuntu/.local/bin/pdg2pdf && \
-        printf '%s\\n' \
+            > /opt/selkies-user-local/bin/pdg2pdf && \
+        printf '%s\n' \
             '[Desktop Entry]' \
             'Name=OpenIDEA' \
             'Exec=/home/ubuntu/.local/bin/openidea %U' \
             'Terminal=false' \
             'Type=Application' \
             'Categories=Development;' \
-            > /home/ubuntu/.local/share/applications/openidea.desktop && \
-        printf '%s\\n' \
+            > /opt/selkies-user-local/share/applications/openidea.desktop && \
+        printf '%s\n' \
             '[Desktop Entry]' \
             'Name=LX Music' \
             'Exec=/home/ubuntu/.local/bin/lx-music %U' \
             'Terminal=false' \
             'Type=Application' \
             'Categories=AudioVideo;Audio;' \
-            > /home/ubuntu/.local/share/applications/lx-music.desktop && \
-        printf '%s\\n' \
+            > /opt/selkies-user-local/share/applications/lx-music.desktop && \
+        printf '%s\n' \
             '[Desktop Entry]' \
             'Name=Obsidian' \
             'Exec=/home/ubuntu/.local/bin/obsidian %U' \
@@ -268,8 +302,8 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             'Type=Application' \
             'StartupWMClass=md.obsidian.Obsidian' \
             'Categories=Office;' \
-            > /home/ubuntu/.local/share/applications/obsidian.desktop && \
-        printf '%s\\n' \
+            > /opt/selkies-user-local/share/applications/obsidian.desktop && \
+        printf '%s\n' \
             '[Desktop Entry]' \
             'Name=Synology Drive Client' \
             'Exec=/home/ubuntu/.local/bin/synology-drive start' \
@@ -277,21 +311,21 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             'Terminal=false' \
             'Type=Application' \
             'Categories=Network;FileTransfer;' \
-            > /home/ubuntu/.local/share/applications/synology-drive-client.desktop && \
-        printf '%s\\n' \
+            > /opt/selkies-user-local/share/applications/synology-drive-client.desktop && \
+        printf '%s\n' \
             '[Desktop Entry]' \
             'Name=pdg2pdf' \
             'Exec=/home/ubuntu/.local/bin/pdg2pdf-gui %F' \
             'Terminal=false' \
             'Type=Application' \
             'Categories=Graphics;Utility;' \
-            > /home/ubuntu/.local/share/applications/pdg2pdf.desktop && \
-        update-desktop-database /home/ubuntu/.local/share/applications && \
-        chmod 0755 /home/ubuntu/.local/bin/openidea /home/ubuntu/.local/bin/lx-music \
-            /home/ubuntu/.local/bin/obsidian /home/ubuntu/.local/bin/synology-drive \
-            /home/ubuntu/.local/bin/pdg2pdf-gui; \
+            > /opt/selkies-user-local/share/applications/pdg2pdf.desktop && \
+        update-desktop-database /opt/selkies-user-local/share/applications && \
+        chmod 0755 /opt/selkies-user-local/bin/openidea /opt/selkies-user-local/bin/lx-music \
+            /opt/selkies-user-local/bin/obsidian /opt/selkies-user-local/bin/synology-drive \
+            /opt/selkies-user-local/bin/pdg2pdf-gui; \
     fi && \
-    chown -R 1000:1000 /home/ubuntu/.local && \
+    chown -R 1000:1000 /opt/selkies-user-local && \
     rm -f /tmp/scrcpy.tar.gz /tmp/liveagent.AppImage /tmp/openidea.deb \
         /tmp/lx-music.deb /tmp/obsidian.deb /tmp/synology-drive.deb \
         /tmp/pdg2pdf.deb && \
