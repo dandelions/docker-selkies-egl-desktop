@@ -34,7 +34,8 @@ RUN rm -f /usr/bin/sudo && \
 
 # Add the applications and Chinese locale to the released Selkies desktop.
 # The upstream image already provides Chrome and the complete desktop session.
-RUN install -d -m 0755 /etc/apt/keyrings && \
+RUN set -eux && \
+    install -d -m 0755 /etc/apt/keyrings && \
     curl --fail --location https://download.sublimetext.com/sublimehq-pub.gpg \
         -o /etc/apt/keyrings/sublimehq-pub.asc && \
     printf 'Types: deb\nURIs: https://download.sublimetext.com/\nSuites: apt/stable/\nSigned-By: /etc/apt/keyrings/sublimehq-pub.asc\n' \
@@ -134,7 +135,9 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         'exit 127' \
         > /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
     chmod 0755 /opt/selkies-user-local/bin/onboard /opt/selkies-user-local/bin/onboard-settings \
-        /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
+        /opt/selkies-user-local/lib/onboard-bwrap/bwrap
+
+RUN set -eux && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
         SCRCPY_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/Genymobile/scrcpy/releases/latest | \
