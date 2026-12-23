@@ -43,8 +43,17 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         onboard \
         adb \
         android-sdk-platform-tools-common \
+        bubblewrap \
         libfuse2 \
         libayatana-appindicator3-1 \
+        at-spi2-core \
+        gir1.2-atspi-2.0 \
+        libatk-adaptor \
+        gsettings-desktop-schemas \
+        glycin-loaders \
+        libgdk-pixbuf2.0-bin \
+        librsvg2-common \
+        python3-pyatspi \
         libglib2.0-0 \
         libgtk-3-0 \
         libgtk2.0-0 \
@@ -55,12 +64,19 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         libxss1 \
         libxtst6 \
         python3 \
+        python3-cairo \
+        python3-dbus \
         python3-gi \
+        python3-gi-cairo \
         gir1.2-gtk-3.0 \
         djvulibre-bin \
         xdg-utils \
         libatspi2.0-0 \
+        libcanberra0 \
+        libhunspell-1.7-0 \
         libsecret-1-0 \
+        libxi6 \
+        libxkbfile1 \
         libxcb-xinerama0 \
         libxcb-icccm4 \
         libxcb-image0 \
@@ -71,6 +87,31 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
     locale-gen zh_CN.UTF-8 && \
     update-locale LANG=zh_CN.UTF-8 && \
     install -d -m 0755 -o 1000 -g 1000 /home/ubuntu/.local/bin /home/ubuntu/.local/opt && \
+    printf '%s\\n' '#!/bin/sh' \
+        'set -eu' \
+        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
+        'export PATH="$helper_dir:$PATH"' \
+        'exec /usr/bin/onboard "$@"' \
+        > /home/ubuntu/.local/bin/onboard && \
+    printf '%s\\n' '#!/bin/sh' \
+        'set -eu' \
+        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
+        'export PATH="$helper_dir:$PATH"' \
+        'exec /usr/bin/onboard-settings "$@"' \
+        > /home/ubuntu/.local/bin/onboard-settings && \
+    install -d -m 0755 -o 1000 -g 1000 /home/ubuntu/.local/lib/onboard-bwrap && \
+    printf '%s\\n' '#!/bin/sh' \
+        'set -eu' \
+        'while [ "$#" -gt 0 ]; do' \
+        '    if [ "$1" = "--seccomp" ]; then' \
+        '        shift 2' \
+        '        exec "$@"' \
+        '    fi' \
+        '    shift' \
+        'done' \
+        'exit 127' \
+        > /home/ubuntu/.local/lib/onboard-bwrap/bwrap && \
+    chmod 0755 /home/ubuntu/.local/bin/onboard /home/ubuntu/.local/lib/onboard-bwrap/bwrap && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
         SCRCPY_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/Genymobile/scrcpy/releases/latest | \
