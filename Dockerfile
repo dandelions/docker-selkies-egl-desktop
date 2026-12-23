@@ -90,8 +90,10 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             https://api.github.com/repos/Stack-Cairn/LiveAgent/releases/latest | \
             jq -r '.assets[] | select(.name | endswith("Linux-x86_64.AppImage")) | .browser_download_url' | head -n 1)" && \
         test -n "${LIVEAGENT_URL}" && \
-        curl --fail --location "${LIVEAGENT_URL}" -o /home/ubuntu/.local/bin/liveagent && \
-        chmod 0755 /home/ubuntu/.local/bin/liveagent && \
+        curl --fail --location "${LIVEAGENT_URL}" -o /tmp/liveagent.AppImage && \
+        chmod 0755 /tmp/liveagent.AppImage && \
+        (cd /tmp && ./liveagent.AppImage --appimage-extract >/dev/null) && \
+        install -m 0755 -o 1000 -g 1000 /tmp/liveagent.AppImage /home/ubuntu/.local/bin/liveagent && \
         OPENIDEA_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/l0ng-ai/openidea/releases/latest | \
             jq -r '.assets[] | select(.name | test("OpenIDEA_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
@@ -122,7 +124,15 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             /home/ubuntu/.local/opt/synology-drive \
             /home/ubuntu/.local/opt/pdg2pdf \
             /home/ubuntu/.local/share/applications \
-            /home/ubuntu/.local/share/icons/hicolor/256x256/apps && \
+            /home/ubuntu/.local/share/icons/hicolor/256x256/apps \
+            /home/ubuntu/.local/share/icons/hicolor/512x512/apps && \
+        install -m 0644 -o 1000 -g 1000 \
+            /tmp/squashfs-root/usr/share/icons/hicolor/512x512/apps/liveagent.png \
+            /home/ubuntu/.local/share/icons/hicolor/512x512/apps/liveagent.png && \
+        sed 's#^Exec=.*#Exec=/home/ubuntu/.local/bin/liveagent#' \
+            /tmp/squashfs-root/usr/share/applications/LiveAgent.desktop \
+            > /home/ubuntu/.local/share/applications/LiveAgent.desktop && \
+        chown 1000:1000 /home/ubuntu/.local/share/applications/LiveAgent.desktop && \
         dpkg-deb -x /tmp/openidea.deb /home/ubuntu/.local/opt/openidea && \
         dpkg-deb -x /tmp/lx-music.deb /home/ubuntu/.local/opt/lx-music && \
         dpkg-deb -x /tmp/obsidian.deb /home/ubuntu/.local/opt/obsidian && \
@@ -216,8 +226,10 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             /home/ubuntu/.local/bin/pdg2pdf-gui; \
     fi && \
     chown -R 1000:1000 /home/ubuntu/.local && \
-    rm -f /tmp/scrcpy.tar.gz /tmp/openidea.deb /tmp/lx-music.deb \
-        /tmp/obsidian.deb /tmp/synology-drive.deb /tmp/pdg2pdf.deb && \
+    rm -f /tmp/scrcpy.tar.gz /tmp/liveagent.AppImage /tmp/openidea.deb \
+        /tmp/lx-music.deb /tmp/obsidian.deb /tmp/synology-drive.deb \
+        /tmp/pdg2pdf.deb && \
+    rm -rf /tmp/squashfs-root && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
