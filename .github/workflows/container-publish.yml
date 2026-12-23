@@ -53,7 +53,7 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: selkies-project/selkies-egl-desktop
+  IMAGE_NAME: ${{ github.repository_owner }}/selkies-egl-desktop
   BASE_IMAGE: ghcr.io/selkies-project/selkies/base
   # The distribution inside the image, which the Selkies base tag names too
   DISTRIB_RELEASE: "26.04"
@@ -327,6 +327,7 @@ jobs:
       - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1
         with:
           packages: selkies-egl-desktop
+          owner: ${{ github.repository_owner }}
           delete-untagged: true
           # A build in flight has its platform images untagged until its
           # manifest lands, so the window stays well clear of a publish
