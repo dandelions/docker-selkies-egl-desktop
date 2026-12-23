@@ -31,6 +31,7 @@ RUN apt-get update && \
         remmina-plugin-vnc \
         remmina-plugin-secret \
         sublime-text \
+        onboard \
         adb \
         android-sdk-platform-tools-common \
         libfuse2 \
