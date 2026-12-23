@@ -26,6 +26,11 @@ RUN apt-get update && \
         kde-config-fcitx5 \
         variety \
         flameshot \
+        remmina \
+        remmina-plugin-rdp \
+        remmina-plugin-vnc \
+        remmina-plugin-secret \
+        sublime-text \
         adb \
         android-sdk-platform-tools-common \
         libfuse2 \
