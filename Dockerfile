@@ -211,6 +211,23 @@ RUN apt-get clean && apt-get update && apt-get dist-upgrade -y && apt-get instal
     rm -f /usr/lib/*/qt6/plugins/kf6/kded/devicenotifications.so && \
     apt-get clean && rm -rf /var/lib/apt/lists/* /var/cache/debconf/* /var/log/* /tmp/* /var/tmp/*
 
+# Chinese locale, fonts, and input method.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        locales \
+        fonts-noto-cjk \
+        fcitx5 \
+        fcitx5-chinese-addons \
+        fcitx5-frontend-gtk3 \
+        fcitx5-frontend-gtk4 \
+        fcitx5-frontend-qt5 \
+        fcitx5-frontend-qt6 \
+        kde-config-fcitx5 \
+        variety && \
+    locale-gen zh_CN.UTF-8 && \
+    update-locale LANG=zh_CN.UTF-8 && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
 # Session defaults in the system scope, so a user's own settings still win: no
 # splash on a streamed desktop, no lock screen (a locked container session has
 # no local seat to unlock it), no leave actions (logging out ends the session
