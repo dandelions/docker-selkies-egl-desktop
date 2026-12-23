@@ -4,13 +4,7 @@ on:
   push:
     branches:
       - main
-    paths:
-      - Dockerfile
-      - fetch-verified
-      - patches/**
-      - services/**
-      - selkies-kwin
-      - .github/workflows/custom-publish.yml
+      - master
   workflow_dispatch:
     inputs:
       base_tag:
