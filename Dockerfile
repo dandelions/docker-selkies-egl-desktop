@@ -7,7 +7,9 @@ FROM ${BASE_IMAGE}
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-ENV DEBIAN_FRONTEND=noninteractive
+ENV DEBIAN_FRONTEND=noninteractive \
+    PATH=/home/ubuntu/.local/bin:${PATH} \
+    APPIMAGE_EXTRACT_AND_RUN=1
 
 # Add the applications and Chinese locale to the released Selkies desktop.
 # The upstream image already provides Chrome and the complete desktop session.
@@ -19,6 +21,8 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
         curl \
+        git \
+        gh \
         jq \
         locales \
         fonts-noto-cjk \
@@ -40,6 +44,23 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         adb \
         android-sdk-platform-tools-common \
         libfuse2 \
+        libayatana-appindicator3-1 \
+        libglib2.0-0 \
+        libgtk-3-0 \
+        libgtk2.0-0 \
+        libnotify4 \
+        libnss3 \
+        libuuid1 \
+        libwebkit2gtk-4.1-0 \
+        libxss1 \
+        libxtst6 \
+        python3 \
+        python3-gi \
+        gir1.2-gtk-3.0 \
+        djvulibre-bin \
+        xdg-utils \
+        libatspi2.0-0 \
+        libsecret-1-0 \
         libxcb-xinerama0 \
         libxcb-icccm4 \
         libxcb-image0 \
@@ -49,27 +70,28 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         libxkbcommon-x11-0 && \
     locale-gen zh_CN.UTF-8 && \
     update-locale LANG=zh_CN.UTF-8 && \
-    mkdir -p /opt/magpie /opt/scrcpy && \
+    install -d -m 0755 -o 1000 -g 1000 /home/ubuntu/.local/bin /home/ubuntu/.local/opt && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
         SCRCPY_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/Genymobile/scrcpy/releases/latest | \
             jq -r '.assets[] | select(.name | test("scrcpy-linux-x86_64.*\\.tar\\.gz$")) | .browser_download_url' | head -n 1)" && \
         test -n "${SCRCPY_URL}" && \
         curl --fail --location "${SCRCPY_URL}" -o /tmp/scrcpy.tar.gz && \
-        tar -xzf /tmp/scrcpy.tar.gz -C /opt/scrcpy --strip-components=1 && \
-        ln -s /opt/scrcpy/scrcpy /usr/local/bin/scrcpy && \
+        install -d -m 0755 -o 1000 -g 1000 /home/ubuntu/.local/opt/scrcpy && \
+        tar -xzf /tmp/scrcpy.tar.gz -C /home/ubuntu/.local/opt/scrcpy --strip-components=1 && \
+        ln -s /home/ubuntu/.local/opt/scrcpy/scrcpy /home/ubuntu/.local/bin/scrcpy && \
         MAGPIE_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/yetone/magpie/releases/latest | \
             jq -r '.assets[] | select(.name == "magpie-linux-amd64") | .browser_download_url' | head -n 1)" && \
         test -n "${MAGPIE_URL}" && \
-        curl --fail --location "${MAGPIE_URL}" -o /opt/magpie/magpie && \
-        chmod 0755 /opt/magpie/magpie && \
-        ln -s /opt/magpie/magpie /usr/local/bin/magpie && \
+        curl --fail --location "${MAGPIE_URL}" -o /home/ubuntu/.local/bin/magpie && \
+        chmod 0755 /home/ubuntu/.local/bin/magpie && \
         LIVEAGENT_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
-            https://api.github.com/repos/dandelions/LiveAgent/releases/latest | \
-            jq -r '.assets[] | select(.name | endswith("Linux-x86_64.deb")) | .browser_download_url' | head -n 1)" && \
+            https://api.github.com/repos/Stack-Cairn/LiveAgent/releases/latest | \
+            jq -r '.assets[] | select(.name | endswith("Linux-x86_64.AppImage")) | .browser_download_url' | head -n 1)" && \
         test -n "${LIVEAGENT_URL}" && \
-        curl --fail --location "${LIVEAGENT_URL}" -o /tmp/liveagent.deb && \
+        curl --fail --location "${LIVEAGENT_URL}" -o /home/ubuntu/.local/bin/liveagent && \
+        chmod 0755 /home/ubuntu/.local/bin/liveagent && \
         OPENIDEA_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/l0ng-ai/openidea/releases/latest | \
             jq -r '.assets[] | select(.name | test("OpenIDEA_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
@@ -93,16 +115,109 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             jq -r '.assets[] | select(.name | test("pdg2pdf-linux_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
         test -n "${PDG2PDF_URL}" && \
         curl --fail --location "${PDG2PDF_URL}" -o /tmp/pdg2pdf.deb && \
-        apt-get install -y --no-install-recommends \
-            /tmp/liveagent.deb \
-            /tmp/openidea.deb \
-            /tmp/lx-music.deb \
-            /tmp/obsidian.deb \
-            /tmp/synology-drive.deb \
-            /tmp/pdg2pdf.deb; \
+        install -d -m 0755 -o 1000 -g 1000 \
+            /home/ubuntu/.local/opt/openidea \
+            /home/ubuntu/.local/opt/lx-music \
+            /home/ubuntu/.local/opt/obsidian \
+            /home/ubuntu/.local/opt/synology-drive \
+            /home/ubuntu/.local/opt/pdg2pdf \
+            /home/ubuntu/.local/share/applications \
+            /home/ubuntu/.local/share/icons/hicolor/256x256/apps && \
+        dpkg-deb -x /tmp/openidea.deb /home/ubuntu/.local/opt/openidea && \
+        dpkg-deb -x /tmp/lx-music.deb /home/ubuntu/.local/opt/lx-music && \
+        dpkg-deb -x /tmp/obsidian.deb /home/ubuntu/.local/opt/obsidian && \
+        dpkg-deb -x /tmp/synology-drive.deb /home/ubuntu/.local/opt/synology-drive && \
+        dpkg-deb -x /tmp/pdg2pdf.deb /home/ubuntu/.local/opt/pdg2pdf && \
+        printf '%s\\n' '#!/bin/sh' \
+            'exec "$HOME/.local/opt/openidea/usr/bin/openidea" "$@"' \
+            > /home/ubuntu/.local/bin/openidea && \
+        printf '%s\\n' '#!/bin/sh' \
+            'app_dir="$HOME/.local/opt/lx-music/opt/lx-music-desktop"' \
+            'cd "$app_dir"' \
+            'exec "$app_dir/lx-music-desktop" --no-sandbox "$@"' \
+            > /home/ubuntu/.local/bin/lx-music && \
+        printf '%s\\n' '#!/bin/sh' \
+            'exec "$HOME/.local/opt/obsidian/opt/Obsidian/obsidian" --no-sandbox "$@"' \
+            > /home/ubuntu/.local/bin/obsidian && \
+        printf '%s\\n' '#!/bin/sh' \
+            'set -eu' \
+            'app_dir="$HOME/.local/opt/synology-drive/opt/Synology/SynologyDrive"' \
+            'export LD_LIBRARY_PATH="$app_dir/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"' \
+            'cd "$app_dir"' \
+            'exec "$app_dir/bin/launcher" "$@"' \
+            > /home/ubuntu/.local/bin/synology-drive && \
+        printf '%s\\n' '#!/bin/sh' \
+            'set -eu' \
+            'app_dir="$HOME/.local/opt/pdg2pdf/usr/lib/pdg2pdf"' \
+            'python_version="$(python3 -c '\''import sys; print(f"{sys.version_info.major}{sys.version_info.minor}")'\'')"' \
+            'vendor="$app_dir/vendor/py${python_version}"' \
+            'if [ ! -d "$vendor" ]; then' \
+            '    echo "pdg2pdf: no bundled dependencies for Python $(python3 -V 2>&1)" >&2' \
+            '    exit 1' \
+            'fi' \
+            'export PYTHONPATH="$vendor:$app_dir${PYTHONPATH:+:$PYTHONPATH}"' \
+            'exec python3 -m pdg2pdf.cli --gui "$@"' \
+            > /home/ubuntu/.local/bin/pdg2pdf-gui && \
+        printf '%s\\n' '#!/bin/sh' \
+            'set -eu' \
+            'app_dir="$HOME/.local/opt/pdg2pdf/usr/lib/pdg2pdf"' \
+            'python_version="$(python3 -c '\''import sys; print(f"{sys.version_info.major}{sys.version_info.minor}")'\'')"' \
+            'vendor="$app_dir/vendor/py${python_version}"' \
+            'if [ ! -d "$vendor" ]; then' \
+            '    echo "pdg2pdf: no bundled dependencies for Python $(python3 -V 2>&1)" >&2' \
+            '    exit 1' \
+            'fi' \
+            'export PYTHONPATH="$vendor:$app_dir${PYTHONPATH:+:$PYTHONPATH}"' \
+            'exec python3 -m pdg2pdf.cli "$@"' \
+            > /home/ubuntu/.local/bin/pdg2pdf && \
+        printf '%s\\n' \
+            '[Desktop Entry]' \
+            'Name=OpenIDEA' \
+            'Exec=/home/ubuntu/.local/bin/openidea %U' \
+            'Terminal=false' \
+            'Type=Application' \
+            'Categories=Development;' \
+            > /home/ubuntu/.local/share/applications/openidea.desktop && \
+        printf '%s\\n' \
+            '[Desktop Entry]' \
+            'Name=LX Music' \
+            'Exec=/home/ubuntu/.local/bin/lx-music %U' \
+            'Terminal=false' \
+            'Type=Application' \
+            'Categories=AudioVideo;Audio;' \
+            > /home/ubuntu/.local/share/applications/lx-music.desktop && \
+        printf '%s\\n' \
+            '[Desktop Entry]' \
+            'Name=Obsidian' \
+            'Exec=/home/ubuntu/.local/bin/obsidian %U' \
+            'Terminal=false' \
+            'Type=Application' \
+            'StartupWMClass=md.obsidian.Obsidian' \
+            'Categories=Office;' \
+            > /home/ubuntu/.local/share/applications/obsidian.desktop && \
+        printf '%s\\n' \
+            '[Desktop Entry]' \
+            'Name=Synology Drive Client' \
+            'Exec=/home/ubuntu/.local/bin/synology-drive start' \
+            'Terminal=false' \
+            'Type=Application' \
+            'Categories=Network;FileTransfer;' \
+            > /home/ubuntu/.local/share/applications/synology-drive.desktop && \
+        printf '%s\\n' \
+            '[Desktop Entry]' \
+            'Name=pdg2pdf' \
+            'Exec=/home/ubuntu/.local/bin/pdg2pdf-gui %F' \
+            'Terminal=false' \
+            'Type=Application' \
+            'Categories=Graphics;Utility;' \
+            > /home/ubuntu/.local/share/applications/pdg2pdf.desktop && \
+        chmod 0755 /home/ubuntu/.local/bin/openidea /home/ubuntu/.local/bin/lx-music \
+            /home/ubuntu/.local/bin/obsidian /home/ubuntu/.local/bin/synology-drive \
+            /home/ubuntu/.local/bin/pdg2pdf-gui; \
     fi && \
-    rm -f /tmp/scrcpy.tar.gz /tmp/liveagent.deb /tmp/openidea.deb \
-        /tmp/lx-music.deb /tmp/obsidian.deb /tmp/synology-drive.deb /tmp/pdg2pdf.deb && \
+    chown -R 1000:1000 /home/ubuntu/.local && \
+    rm -f /tmp/scrcpy.tar.gz /tmp/openidea.deb /tmp/lx-music.deb \
+        /tmp/obsidian.deb /tmp/synology-drive.deb /tmp/pdg2pdf.deb && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
