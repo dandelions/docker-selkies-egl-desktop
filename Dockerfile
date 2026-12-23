@@ -11,7 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/home/ubuntu/.local/bin:/opt/selkies-user-local/bin:${PATH} \
     APPIMAGE_EXTRACT_AND_RUN=1
 
-COPY services/ /etc/service/
+COPY --chown=1000:1000 services/ /etc/service/
 RUN chmod 0755 /etc/service/dbus-session/run /etc/service/plasma/run && \
     printf '%s\n' '#!/bin/bash' \
         'set -eu' \
