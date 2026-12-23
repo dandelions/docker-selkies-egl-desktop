@@ -135,34 +135,6 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         > /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
     chmod 0755 /opt/selkies-user-local/bin/onboard /opt/selkies-user-local/bin/onboard-settings \
         /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
-    install -d -m 0755 /usr/lib/onboard && \
-    dpkg-divert --package onboard --add --rename \
-        --divert /usr/lib/onboard/onboard-system /usr/bin/onboard && \
-    dpkg-divert --package onboard --add --rename \
-        --divert /usr/lib/onboard/onboard-settings-system /usr/bin/onboard-settings && \
-    printf '%s\n' '#!/bin/sh' \
-        'set -eu' \
-        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
-        'export PATH="$helper_dir:$PATH"' \
-        'exec /usr/lib/onboard/onboard-system "$@"' \
-        > /usr/bin/onboard && \
-    printf '%s\n' '#!/bin/sh' \
-        'set -eu' \
-        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
-        'export PATH="$helper_dir:$PATH"' \
-        'exec /usr/lib/onboard/onboard-settings-system "$@"' \
-        > /usr/bin/onboard-settings && \
-    chmod 0755 /usr/bin/onboard /usr/bin/onboard-settings && \
-    install -d -m 0755 /usr/lib/variety && \
-    dpkg-divert --package variety --add --rename \
-        --divert /usr/lib/variety/variety-system /usr/bin/variety && \
-    printf '%s\n' '#!/bin/sh' \
-        'set -eu' \
-        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
-        'export PATH="$helper_dir:$PATH"' \
-        'exec /usr/lib/variety/variety-system "$@"' \
-        > /usr/bin/variety && \
-    chmod 0755 /usr/bin/variety && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
         SCRCPY_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/Genymobile/scrcpy/releases/latest | \
