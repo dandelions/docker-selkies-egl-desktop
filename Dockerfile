@@ -186,6 +186,8 @@ RUN apt-get clean && apt-get update && apt-get dist-upgrade -y && apt-get instal
         gwenview \
         ark \
         kdialog \
+        # Screenshot utility used by the customized Resolute image (Flameshot).
+        flameshot \
         plasma-pa \
         plasma-systemmonitor \
         # Image formats past what Qt reads on its own (WebP, TIFF, AVIF, HEIF),
@@ -266,6 +268,78 @@ RUN mkdir -pm755 /etc/apt/keyrings /etc/apt/sources.list.d /etc/apt/preferences.
     sed -i 's#^exec -a "$0" "$HERE/chrome" "$@"$#exec -a "$0" "$HERE/chrome" $(unshare --user --map-root-user --pid --net --fork true 2> /dev/null || echo --no-sandbox) --password-store=basic "$@"#' /opt/google/chrome/google-chrome && \
     grep -q -- '|| echo --no-sandbox) --password-store=basic "$@"' /opt/google/chrome/google-chrome && \
     apt-get clean && rm -rf /var/lib/apt/lists/* /var/cache/debconf/* /var/log/* /tmp/* /var/tmp/*
+
+# Install the applications from the customized Resolute desktop image. Chrome is
+# installed above from Google's repository; these additional desktop packages
+# are fetched from their upstream release pages so the image receives the same
+# applications as the local Kasm customization.
+RUN set -eux; \
+    apt-get update; \
+    apt-get install --no-install-recommends -y \
+        curl jq libfuse2 libxcb-xinerama0 libxcb-icccm4 libxcb-image0 \
+        libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxkbcommon-x11-0 \
+        adb android-sdk-platform-tools-common; \
+    mkdir -p /opt/scrcpy /opt/magpie; \
+    if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
+        SCRCPY_URL=$(curl --fail --location \
+          -H 'Accept: application/vnd.github+json' \
+          https://api.github.com/repos/Genymobile/scrcpy/releases/latest | \
+          jq -r '.assets[] | select(.name | test("scrcpy-linux-x86_64.*\\.tar\\.gz$")) | .browser_download_url' | head -n 1); \
+        test -n "${SCRCPY_URL}"; \
+        curl --fail --location -o /tmp/scrcpy.tar.gz "${SCRCPY_URL}"; \
+        tar -xzf /tmp/scrcpy.tar.gz -C /opt/scrcpy --strip-components=1; \
+        ln -sf /opt/scrcpy/scrcpy /usr/local/bin/scrcpy; \
+        MAGPIE_URL=$(curl --fail --location \
+          -H 'Accept: application/vnd.github+json' \
+          https://api.github.com/repos/yetone/magpie/releases/latest | \
+          jq -r '.assets[] | select(.name == "magpie-linux-amd64") | .browser_download_url' | head -n 1); \
+        test -n "${MAGPIE_URL}"; \
+        curl --fail --location -o /opt/magpie/magpie "${MAGPIE_URL}"; \
+        chmod 0755 /opt/magpie/magpie; \
+        ln -sf /opt/magpie/magpie /usr/local/bin/magpie; \
+        LIVEAGENT_URL=$(curl --fail --location \
+          -H 'Accept: application/vnd.github+json' \
+          https://api.github.com/repos/dandelions/LiveAgent/releases/latest | \
+          jq -r '.assets[] | select(.name | endswith("Linux-x86_64.deb")) | .browser_download_url' | head -n 1); \
+        test -n "${LIVEAGENT_URL}"; \
+        curl --fail --location -o /tmp/liveagent.deb "${LIVEAGENT_URL}"; \
+        apt-get install -y /tmp/liveagent.deb; \
+        OPENIDEA_URL=$(curl --fail --location \
+          -H 'Accept: application/vnd.github+json' \
+          https://api.github.com/repos/l0ng-ai/openidea/releases/latest | \
+          jq -r '.assets[] | select(.name | test("OpenIDEA_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1); \
+        test -n "${OPENIDEA_URL}"; \
+        curl --fail --location -o /tmp/openidea.deb "${OPENIDEA_URL}"; \
+        apt-get install -y /tmp/openidea.deb; \
+        LX_MUSIC_URL=$(curl --fail --location \
+          -H 'Accept: application/vnd.github+json' \
+          https://api.github.com/repos/lyswhut/lx-music-desktop/releases/latest | \
+          jq -r '.assets[] | select(.name | test("lx-music-desktop_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1); \
+        test -n "${LX_MUSIC_URL}"; \
+        curl --fail --location -o /tmp/lx-music-desktop.deb "${LX_MUSIC_URL}"; \
+        apt-get install -y /tmp/lx-music-desktop.deb; \
+        OBSIDIAN_URL=$(curl --fail --location \
+          -H 'Accept: application/vnd.github+json' \
+          https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest | \
+          jq -r '.assets[] | select(.name | endswith("_amd64.deb")) | .browser_download_url' | head -n 1); \
+        test -n "${OBSIDIAN_URL}"; \
+        curl --fail --location -o /tmp/obsidian.deb "${OBSIDIAN_URL}"; \
+        apt-get install -y /tmp/obsidian.deb; \
+        curl --fail --location -o /tmp/synology-drive.deb \
+          "https://global.synologydownload.com/download/Utility/SynologyDriveClient/4.0.3-17892/Ubuntu/Installer/synology-drive-client-17892.x86_64.deb"; \
+        apt-get install -y --no-install-recommends /tmp/synology-drive.deb; \
+        PDG2PDF_URL=$(curl --fail --location \
+          -H 'Accept: application/vnd.github+json' \
+          https://api.github.com/repos/dandelions/pdg2pdf-linux/releases/latest | \
+          jq -r '.assets[] | select(.name | test("pdg2pdf-linux_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1); \
+        test -n "${PDG2PDF_URL}"; \
+        curl --fail --location -o /tmp/pdg2pdf-linux.deb "${PDG2PDF_URL}"; \
+        apt-get install -y --no-install-recommends /tmp/pdg2pdf-linux.deb; \
+    fi; \
+    rm -f /tmp/liveagent.deb /tmp/openidea.deb /tmp/lx-music-desktop.deb \
+      /tmp/obsidian.deb /tmp/synology-drive.deb /tmp/pdg2pdf-linux.deb /tmp/scrcpy.tar.gz; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*
 
 # proot-apps (https://github.com/linuxserver/proot-apps) backs the dashboards'
 # apps panel: portable per-user applications in a proot, installed and removed
