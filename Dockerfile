@@ -122,6 +122,12 @@ RUN set -eux && \
         'export PATH="$helper_dir:$PATH"' \
         'exec /usr/bin/onboard-settings "$@"' \
         > /opt/selkies-user-local/bin/onboard-settings && \
+    printf '%s\n' '#!/bin/sh' \
+        'set -eu' \
+        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
+        'export PATH="$helper_dir:$PATH"' \
+        'exec /usr/bin/variety "$@"' \
+        > /opt/selkies-user-local/bin/variety && \
     install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/lib/onboard-bwrap && \
     printf '%s\n' '#!/bin/sh' \
         'set -eu' \
@@ -135,6 +141,7 @@ RUN set -eux && \
         'exit 127' \
         > /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
     chmod 0755 /opt/selkies-user-local/bin/onboard /opt/selkies-user-local/bin/onboard-settings \
+        /opt/selkies-user-local/bin/variety \
         /opt/selkies-user-local/lib/onboard-bwrap/bwrap
 
 RUN set -eux && \
