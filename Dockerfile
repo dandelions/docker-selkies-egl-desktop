@@ -11,6 +11,11 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/home/ubuntu/.local/bin:${PATH} \
     APPIMAGE_EXTRACT_AND_RUN=1
 
+RUN rm -f /usr/bin/sudo && \
+    apt-get update && \
+    apt-get install --reinstall -y sudo && \
+    chmod 4755 /usr/bin/sudo
+
 # Add the applications and Chinese locale to the released Selkies desktop.
 # The upstream image already provides Chrome and the complete desktop session.
 RUN install -d -m 0755 /etc/apt/keyrings && \
@@ -21,6 +26,7 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
         curl \
+        desktop-file-utils \
         git \
         gh \
         jq \
@@ -111,7 +117,18 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         'done' \
         'exit 127' \
         > /home/ubuntu/.local/lib/onboard-bwrap/bwrap && \
-    chmod 0755 /home/ubuntu/.local/bin/onboard /home/ubuntu/.local/lib/onboard-bwrap/bwrap && \
+    chmod 0755 /home/ubuntu/.local/bin/onboard /home/ubuntu/.local/bin/onboard-settings \
+        /home/ubuntu/.local/lib/onboard-bwrap/bwrap && \
+    install -d -m 0755 /usr/lib/variety && \
+    dpkg-divert --package variety --add --rename \
+        --divert /usr/lib/variety/variety-system /usr/bin/variety && \
+    printf '%s\\n' '#!/bin/sh' \
+        'set -eu' \
+        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
+        'export PATH="$helper_dir:$PATH"' \
+        'exec /usr/lib/variety/variety-system "$@"' \
+        > /usr/bin/variety && \
+    chmod 0755 /usr/bin/variety && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
         SCRCPY_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
             https://api.github.com/repos/Genymobile/scrcpy/releases/latest | \
@@ -178,6 +195,12 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
         dpkg-deb -x /tmp/lx-music.deb /home/ubuntu/.local/opt/lx-music && \
         dpkg-deb -x /tmp/obsidian.deb /home/ubuntu/.local/opt/obsidian && \
         dpkg-deb -x /tmp/synology-drive.deb /home/ubuntu/.local/opt/synology-drive && \
+        install -m 0644 -o 1000 -g 1000 \
+            /home/ubuntu/.local/opt/synology-drive/opt/Synology/SynologyDrive/package/cloudstation/images/app_icon/Drive_512.png \
+            /home/ubuntu/.local/share/icons/hicolor/512x512/apps/synology-drive.png && \
+        install -m 0644 -o 1000 -g 1000 \
+            /home/ubuntu/.local/opt/synology-drive/opt/Synology/SynologyDrive/package/cloudstation/images/app_icon/Drive_256.png \
+            /home/ubuntu/.local/share/icons/hicolor/256x256/apps/synology-drive.png && \
         dpkg-deb -x /tmp/pdg2pdf.deb /home/ubuntu/.local/opt/pdg2pdf && \
         printf '%s\\n' '#!/bin/sh' \
             'exec "$HOME/.local/opt/openidea/usr/bin/openidea" "$@"' \
@@ -250,10 +273,11 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             '[Desktop Entry]' \
             'Name=Synology Drive Client' \
             'Exec=/home/ubuntu/.local/bin/synology-drive start' \
+            'Icon=synology-drive' \
             'Terminal=false' \
             'Type=Application' \
             'Categories=Network;FileTransfer;' \
-            > /home/ubuntu/.local/share/applications/synology-drive.desktop && \
+            > /home/ubuntu/.local/share/applications/synology-drive-client.desktop && \
         printf '%s\\n' \
             '[Desktop Entry]' \
             'Name=pdg2pdf' \
@@ -262,6 +286,7 @@ RUN install -d -m 0755 /etc/apt/keyrings && \
             'Type=Application' \
             'Categories=Graphics;Utility;' \
             > /home/ubuntu/.local/share/applications/pdg2pdf.desktop && \
+        update-desktop-database /home/ubuntu/.local/share/applications && \
         chmod 0755 /home/ubuntu/.local/bin/openidea /home/ubuntu/.local/bin/lx-music \
             /home/ubuntu/.local/bin/obsidian /home/ubuntu/.local/bin/synology-drive \
             /home/ubuntu/.local/bin/pdg2pdf-gui; \
