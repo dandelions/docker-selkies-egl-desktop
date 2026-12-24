@@ -32,6 +32,10 @@ RUN rm -f /usr/bin/sudo && \
     apt-get install --reinstall -y sudo && \
     chmod 4755 /usr/bin/sudo
 
+# Disable KDE Wallet by default without deleting any existing wallet data.
+RUN install -d -m 0755 /etc/xdg && \
+    printf '[Wallet]\nEnabled=false\n' > /etc/xdg/kwalletrc
+
 # Add the applications and Chinese locale to the released Selkies desktop.
 # The upstream image already provides Chrome and the complete desktop session.
 RUN set -eux && \
