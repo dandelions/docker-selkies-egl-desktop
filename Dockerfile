@@ -123,6 +123,11 @@ RUN set -eux && \
         libxkbcommon-x11-0 && \
     locale-gen zh_CN.UTF-8 && \
     update-locale LANG=zh_CN.UTF-8 && \
+    install -d -m 0755 /usr/share/locale/zh_CN/LC_MESSAGES && \
+    if [ -f /usr/share/locale-langpack/zh_CN/LC_MESSAGES/remmina.mo ]; then \
+        cp -f /usr/share/locale-langpack/zh_CN/LC_MESSAGES/remmina.mo \
+            /usr/share/locale/zh_CN/LC_MESSAGES/remmina.mo; \
+    fi && \
     install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/bin /opt/selkies-user-local/opt && \
     printf '%s\n' '#!/bin/sh' \
         'set -eu' \

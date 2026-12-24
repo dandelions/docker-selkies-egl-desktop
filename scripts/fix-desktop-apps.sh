@@ -11,6 +11,16 @@ APP_DIR="${LOCAL_DIR}/share/applications"
 
 mkdir -p "${BIN_DIR}" "${HELPER_DIR}" "${APP_DIR}"
 
+if [ -f /usr/share/locale-langpack/zh_CN/LC_MESSAGES/remmina.mo ]; then
+    if [ "$(id -u)" = 0 ]; then
+        mkdir -p /usr/share/locale/zh_CN/LC_MESSAGES
+        cp -f /usr/share/locale-langpack/zh_CN/LC_MESSAGES/remmina.mo \
+            /usr/share/locale/zh_CN/LC_MESSAGES/remmina.mo
+    else
+        printf '%s\n' 'Cannot copy the system Remmina translation without root; use the image copy.' >&2
+    fi
+fi
+
 cat > "${HELPER_DIR}/bwrap" <<'EOF'
 #!/bin/sh
 set -eu
