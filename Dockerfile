@@ -61,6 +61,7 @@ RUN set -eux && \
         jq \
         locales \
         language-pack-zh-hans \
+        language-pack-gnome-zh-hans \
         fonts-noto-cjk \
         fcitx5 \
         fcitx5-chinese-addons \
