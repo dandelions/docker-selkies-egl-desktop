@@ -64,6 +64,8 @@ jobs:
           push: ${{ github.ref == 'refs/heads/main' }}
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}:${{ inputs.base_tag || '26.04' }}
+          secrets: |
+            github_token=${{ secrets.GITHUB_TOKEN }}
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:26.04
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
@@ -86,6 +88,8 @@ jobs:
           no-cache: true
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}:${{ inputs.base_tag || '26.04' }}
+          secrets: |
+            github_token=${{ secrets.GITHUB_TOKEN }}
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:26.04
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest

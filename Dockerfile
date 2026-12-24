@@ -148,9 +148,18 @@ RUN set -eux && \
         /opt/selkies-user-local/bin/variety \
         /opt/selkies-user-local/lib/onboard-bwrap/bwrap
 
-RUN set -eux && \
+RUN --mount=type=secret,id=github_token set -eux && \
+    github_token="$(cat /run/secrets/github_token 2>/dev/null || true)" && \
+    curl() { command curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 "$@"; } && \
+    github_api() { \
+        if [ -n "${github_token}" ]; then \
+            curl -H 'Accept: application/vnd.github+json' -H "Authorization: Bearer ${github_token}" "$@"; \
+        else \
+            curl -H 'Accept: application/vnd.github+json' "$@"; \
+        fi; \
+    } && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
-        SCRCPY_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
+        SCRCPY_URL="$(github_api \
             https://api.github.com/repos/Genymobile/scrcpy/releases/latest | \
             jq -r '.assets[] | select(.name | test("scrcpy-linux-x86_64.*\\.tar\\.gz$")) | .browser_download_url' | head -n 1)" && \
         test -n "${SCRCPY_URL}" && \
@@ -158,13 +167,13 @@ RUN set -eux && \
         install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/opt/scrcpy && \
         tar -xzf /tmp/scrcpy.tar.gz -C /opt/selkies-user-local/opt/scrcpy --strip-components=1 && \
         ln -s /opt/selkies-user-local/opt/scrcpy/scrcpy /opt/selkies-user-local/bin/scrcpy && \
-        MAGPIE_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
+        MAGPIE_URL="$(github_api \
             https://api.github.com/repos/yetone/magpie/releases/latest | \
             jq -r '.assets[] | select(.name == "magpie-linux-amd64") | .browser_download_url' | head -n 1)" && \
         test -n "${MAGPIE_URL}" && \
         curl --fail --location "${MAGPIE_URL}" -o /opt/selkies-user-local/bin/magpie && \
         chmod 0755 /opt/selkies-user-local/bin/magpie && \
-        LIVEAGENT_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
+        LIVEAGENT_URL="$(github_api \
             https://api.github.com/repos/Stack-Cairn/LiveAgent/releases/latest | \
             jq -r '.assets[] | select(.name | endswith("Linux-x86_64.AppImage")) | .browser_download_url' | head -n 1)" && \
         test -n "${LIVEAGENT_URL}" && \
@@ -172,17 +181,17 @@ RUN set -eux && \
         chmod 0755 /tmp/liveagent.AppImage && \
         (cd /tmp && ./liveagent.AppImage --appimage-extract >/dev/null) && \
         install -m 0755 -o 1000 -g 1000 /tmp/liveagent.AppImage /opt/selkies-user-local/bin/liveagent && \
-        OPENIDEA_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
+        OPENIDEA_URL="$(github_api \
             https://api.github.com/repos/l0ng-ai/openidea/releases/latest | \
             jq -r '.assets[] | select(.name | test("OpenIDEA_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
         test -n "${OPENIDEA_URL}" && \
         curl --fail --location "${OPENIDEA_URL}" -o /tmp/openidea.deb && \
-        LX_MUSIC_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
+        LX_MUSIC_URL="$(github_api \
             https://api.github.com/repos/lyswhut/lx-music-desktop/releases/latest | \
             jq -r '.assets[] | select(.name | test("lx-music-desktop_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
         test -n "${LX_MUSIC_URL}" && \
         curl --fail --location "${LX_MUSIC_URL}" -o /tmp/lx-music.deb && \
-        OBSIDIAN_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
+        OBSIDIAN_URL="$(github_api \
             https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest | \
             jq -r '.assets[] | select(.name | endswith("_amd64.deb")) | .browser_download_url' | head -n 1)" && \
         test -n "${OBSIDIAN_URL}" && \
@@ -190,7 +199,7 @@ RUN set -eux && \
         curl --fail --location \
             "https://global.synologydownload.com/download/Utility/SynologyDriveClient/4.0.3-17892/Ubuntu/Installer/synology-drive-client-17892.x86_64.deb" \
             -o /tmp/synology-drive.deb && \
-        PDG2PDF_URL="$(curl --fail --location -H 'Accept: application/vnd.github+json' \
+        PDG2PDF_URL="$(github_api \
             https://api.github.com/repos/dandelions/pdg2pdf-linux/releases/latest | \
             jq -r '.assets[] | select(.name | test("pdg2pdf-linux_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
         test -n "${PDG2PDF_URL}" && \
