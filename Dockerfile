@@ -136,6 +136,10 @@ RUN set -eux && \
     printf '%s\n' '#!/bin/sh' \
         'set -eu' \
         'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
+        'export LANG=zh_CN.UTF-8' \
+        'export LANGUAGE=zh_CN:zh' \
+        'export LC_ALL=zh_CN.UTF-8' \
+        'export LC_MESSAGES=zh_CN.UTF-8' \
         'export PATH="$helper_dir:$PATH"' \
         'exec /usr/bin/remmina "$@"' \
         > /opt/selkies-user-local/bin/remmina && \
