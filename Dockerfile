@@ -132,6 +132,12 @@ RUN set -eux && \
         'export PATH="$helper_dir:$PATH"' \
         'exec /usr/bin/variety "$@"' \
         > /opt/selkies-user-local/bin/variety && \
+    printf '%s\n' '#!/bin/sh' \
+        'set -eu' \
+        'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
+        'export PATH="$helper_dir:$PATH"' \
+        'exec /usr/bin/remmina "$@"' \
+        > /opt/selkies-user-local/bin/remmina && \
     install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/lib/onboard-bwrap && \
     printf '%s\n' '#!/bin/sh' \
         'set -eu' \
@@ -145,9 +151,20 @@ RUN set -eux && \
         'exit 127' \
         > /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
     chmod 0755 /opt/selkies-user-local/bin/onboard /opt/selkies-user-local/bin/onboard-settings \
-        /opt/selkies-user-local/bin/variety \
+        /opt/selkies-user-local/bin/variety /opt/selkies-user-local/bin/remmina \
         /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
-    ln -s ../lib/onboard-bwrap/bwrap /opt/selkies-user-local/bin/bwrap
+    ln -s ../lib/onboard-bwrap/bwrap /opt/selkies-user-local/bin/bwrap && \
+install -d -m 0755 /opt/selkies-user-local/share/applications && \
+cp -a /usr/share/applications/org.remmina.Remmina*.desktop /usr/share/applications/remmina-gnome.desktop \
+    /opt/selkies-user-local/share/applications/ && \
+for desktop_file in \
+    /opt/selkies-user-local/share/applications/org.remmina.Remmina.desktop \
+    /opt/selkies-user-local/share/applications/org.remmina.Remmina-file.desktop \
+    /opt/selkies-user-local/share/applications/remmina-gnome.desktop; do \
+    if [ -f "${desktop_file}" ]; then \
+        sed -i 's#^Exec=remmina#Exec=/home/ubuntu/.local/bin/remmina#' "${desktop_file}"; \
+    fi; \
+done
 
 RUN set -eux && \
     curl() { command curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 "$@"; } && \
