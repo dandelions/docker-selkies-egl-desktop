@@ -12,6 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     APPIMAGE_EXTRACT_AND_RUN=1
 
 COPY --chown=1000:1000 services/ /etc/service/
+COPY --chmod=755 scripts/fix-desktop-apps.sh /usr/local/bin/selkies-fix-desktop-apps
 RUN chmod 0755 /etc/service/dbus-session/run /etc/service/plasma/run && \
     printf '%s\n' '#!/bin/bash' \
         'set -eu' \
