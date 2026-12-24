@@ -148,6 +148,7 @@ RUN set -eux && \
         'export LANGUAGE=zh_CN:zh' \
         'export LC_ALL=zh_CN.UTF-8' \
         'export LC_MESSAGES=zh_CN.UTF-8' \
+        'export LOCPATH=/usr/share/locale-langpack:/usr/share/locale' \
         'export PATH="$helper_dir:$PATH"' \
         'exec /usr/bin/remmina "$@"' \
         > /opt/selkies-user-local/bin/remmina && \
