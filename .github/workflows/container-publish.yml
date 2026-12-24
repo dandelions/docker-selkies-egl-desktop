@@ -12,6 +12,8 @@ on:
       - LICENSE
       - docker-compose.yml
       - egl.yml
+  schedule:
+    - cron: "17 2 * * 1"
   workflow_dispatch:
     inputs:
       base_tag:
@@ -62,6 +64,7 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64
           push: ${{ github.ref == 'refs/heads/main' }}
+          pull: true
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}:${{ inputs.base_tag || '26.04' }}
           tags: |
@@ -84,6 +87,7 @@ jobs:
           platforms: linux/amd64
           push: ${{ github.ref == 'refs/heads/main' }}
           no-cache: true
+          pull: true
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}:${{ inputs.base_tag || '26.04' }}
           tags: |
