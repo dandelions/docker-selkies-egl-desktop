@@ -148,16 +148,9 @@ RUN set -eux && \
         /opt/selkies-user-local/bin/variety \
         /opt/selkies-user-local/lib/onboard-bwrap/bwrap
 
-RUN --mount=type=secret,id=github_token set -eux && \
-    github_token="$(cat /run/secrets/github_token 2>/dev/null || true)" && \
+RUN set -eux && \
     curl() { command curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 "$@"; } && \
-    github_api() { \
-        if [ -n "${github_token}" ]; then \
-            curl -H 'Accept: application/vnd.github+json' -H "Authorization: Bearer ${github_token}" "$@"; \
-        else \
-            curl -H 'Accept: application/vnd.github+json' "$@"; \
-        fi; \
-    } && \
+    github_api() { curl -H 'Accept: application/vnd.github+json' "$@"; } && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
         SCRCPY_URL="$(github_api \
             https://api.github.com/repos/Genymobile/scrcpy/releases/latest | \
