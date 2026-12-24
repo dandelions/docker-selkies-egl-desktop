@@ -146,7 +146,8 @@ RUN set -eux && \
         > /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
     chmod 0755 /opt/selkies-user-local/bin/onboard /opt/selkies-user-local/bin/onboard-settings \
         /opt/selkies-user-local/bin/variety \
-        /opt/selkies-user-local/lib/onboard-bwrap/bwrap
+        /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
+    ln -s ../lib/onboard-bwrap/bwrap /opt/selkies-user-local/bin/bwrap
 
 RUN set -eux && \
     curl() { command curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 "$@"; } && \
