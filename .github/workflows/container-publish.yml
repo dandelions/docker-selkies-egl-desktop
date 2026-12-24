@@ -67,6 +67,7 @@ jobs:
           pull: true
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}:${{ inputs.base_tag || '26.04' }}
+            APP_PAYLOAD_VERSION=${{ github.sha }}
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:26.04
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
@@ -90,6 +91,7 @@ jobs:
           pull: true
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}:${{ inputs.base_tag || '26.04' }}
+            APP_PAYLOAD_VERSION=${{ github.sha }}
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:26.04
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest

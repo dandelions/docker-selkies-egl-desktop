@@ -4,6 +4,7 @@
 
 ARG BASE_IMAGE="ghcr.io/selkies-project/selkies-egl-desktop:26.04"
 FROM ${BASE_IMAGE}
+ARG APP_PAYLOAD_VERSION="local"
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -13,19 +14,25 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 COPY --chown=1000:1000 services/ /etc/service/
 COPY --chmod=755 scripts/fix-desktop-apps.sh /usr/local/bin/selkies-fix-desktop-apps
+ENV SELKIES_USER_APPS_VERSION="${APP_PAYLOAD_VERSION}"
 RUN chmod 0755 /etc/service/dbus-session/run /etc/service/plasma/run && \
     printf '%s\n' '#!/bin/bash' \
         'set -eu' \
         'source_dir=/opt/selkies-user-local' \
         'target_dir="${HOME}/.local"' \
+        'version_file="${target_dir}/.selkies-user-apps-version"' \
+        'source_version="${SELKIES_USER_APPS_VERSION:-local}"' \
         'lock_dir=/tmp/selkies-user-apps-sync.lock' \
         'while ! mkdir "${lock_dir}" 2>/dev/null; do sleep 0.1; done' \
         'trap '\''rmdir "${lock_dir}" 2>/dev/null || true'\'' EXIT' \
         'mkdir -p "${target_dir}"' \
         'test -w "${target_dir}"' \
+        'if [ -r "${version_file}" ] && [ "$(cat "${version_file}")" = "${source_version}" ]; then exit 0; fi' \
         'cp -a "${source_dir}/." "${target_dir}/"' \
+        'printf "%s\\n" "${source_version}" > "${version_file}"' \
         'update-desktop-database "${target_dir}/share/applications" 2>/dev/null || true' \
         > /usr/local/bin/selkies-sync-user-apps && \
+    printf '%s\n' "${APP_PAYLOAD_VERSION}" > /etc/selkies-user-apps-version && \
     chmod 0755 /usr/local/bin/selkies-sync-user-apps
 
 RUN rm -f /usr/bin/sudo && \
