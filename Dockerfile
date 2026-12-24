@@ -60,6 +60,7 @@ RUN set -eux && \
         gh \
         jq \
         locales \
+        language-pack-zh-hans \
         fonts-noto-cjk \
         fcitx5 \
         fcitx5-chinese-addons \
