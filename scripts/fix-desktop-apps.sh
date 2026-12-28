@@ -53,6 +53,14 @@ export TEXTDOMAINDIR=/usr/share/locale-langpack
 export PATH="${HELPER_DIR}:\${PATH}"
 exec ${target} "\$@"
 EOF
+    elif [ "${name}" = onboard ]; then
+        cat > "${BIN_DIR}/${name}" <<EOF
+#!/bin/sh
+set -eu
+export PATH="${HELPER_DIR}:\${PATH}"
+case " \$* " in *" --startup-delay "*|*" --startup-delay="*) ;; *) set -- --startup-delay 3.0 "\$@" ;; esac
+exec ${target} "\$@"
+EOF
     else
         cat > "${BIN_DIR}/${name}" <<EOF
 #!/bin/sh

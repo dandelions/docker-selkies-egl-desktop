@@ -133,6 +133,7 @@ RUN set -eux && \
         'set -eu' \
         'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
         'export PATH="$helper_dir:$PATH"' \
+        'case " $* " in *" --startup-delay "*|*" --startup-delay="*) ;; *) set -- --startup-delay 3.0 "$@" ;; esac' \
         'exec /usr/bin/onboard "$@"' \
         > /opt/selkies-user-local/bin/onboard && \
     printf '%s\n' '#!/bin/sh' \
