@@ -58,7 +58,7 @@ EOF
 #!/bin/sh
 set -eu
 export PATH="${HELPER_DIR}:\${PATH}"
-case " \$* " in *" --startup-delay "*|*" --startup-delay="*) ;; *) set -- --startup-delay 3.0 "\$@" ;; esac
+gsettings set org.onboard.window docking-enabled true 2>/dev/null || true
 exec ${target} "\$@"
 EOF
     else
