@@ -27,7 +27,11 @@ while kill -0 "${selkies_pid}" 2>/dev/null; do
                 if [ "${stop_at}" -eq 0 ]; then
                     stop_at="${now}"
                     printf '[selkies-watchdog] video stop detected; waiting %ss for recovery\n' "${stop_timeout}" >&2
+                    /usr/local/bin/selkies-input-diagnostics >&2 || true
                 fi
+                ;;
+            *'EventToCore: Not implemented yet'*|*'GetCursorImage'*|*'Backpressure TRIGGERED'*)
+                /usr/local/bin/selkies-input-diagnostics >&2 || true
                 ;;
             *'Received START_VIDEO for '*|*'Starting its stream.'*)
                 stop_at=0
