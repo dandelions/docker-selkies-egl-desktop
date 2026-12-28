@@ -161,6 +161,18 @@ RUN set -eux && \
         'export PATH="$helper_dir:$PATH"' \
         'exec /usr/bin/remmina "$@"' \
         > /opt/selkies-user-local/bin/remmina && \
+    for remmina_command in remmina-file-wrapper remmina-gnome; do \
+        printf '%s\\n' '#!/bin/sh' \
+            'set -eu' \
+            'export LANG=zh_CN.UTF-8' \
+            'export LANGUAGE=zh_CN:zh' \
+            'export LC_ALL=zh_CN.UTF-8' \
+            'export LC_MESSAGES=zh_CN.UTF-8' \
+            'export LOCPATH=/usr/share/locale-langpack:/usr/share/locale' \
+            'export TEXTDOMAINDIR=/usr/share/locale-langpack' \
+            'exec /usr/bin/remmina "$@"' \
+            > "/opt/selkies-user-local/bin/${remmina_command}"; \
+    done && \
     install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/lib/onboard-bwrap && \
     printf '%s\n' '#!/bin/sh' \
         'set -eu' \
@@ -175,6 +187,7 @@ RUN set -eux && \
         > /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
     chmod 0755 /opt/selkies-user-local/bin/onboard /opt/selkies-user-local/bin/onboard-settings \
         /opt/selkies-user-local/bin/variety /opt/selkies-user-local/bin/remmina \
+        /opt/selkies-user-local/bin/remmina-file-wrapper /opt/selkies-user-local/bin/remmina-gnome \
         /opt/selkies-user-local/lib/onboard-bwrap/bwrap && \
     ln -s ../lib/onboard-bwrap/bwrap /opt/selkies-user-local/bin/bwrap && \
 install -d -m 0755 /opt/selkies-user-local/share/applications && \
@@ -185,7 +198,12 @@ for desktop_file in \
     /opt/selkies-user-local/share/applications/org.remmina.Remmina-file.desktop \
     /opt/selkies-user-local/share/applications/remmina-gnome.desktop; do \
     if [ -f "${desktop_file}" ]; then \
-        sed -i 's#^Exec=remmina#Exec=/home/ubuntu/.local/bin/remmina#' "${desktop_file}"; \
+        sed -i \
+            -e 's#^Exec=remmina-file-wrapper#Exec=/home/ubuntu/.local/bin/remmina-file-wrapper#' \
+            -e 's#^Exec=remmina-gnome#Exec=/home/ubuntu/.local/bin/remmina-gnome#' \
+            -e 's#^Exec=remmina\([[:space:]]\|$\)#Exec=/home/ubuntu/.local/bin/remmina\\1#' \
+            -e 's#^Exec=/usr/bin/remmina#Exec=/home/ubuntu/.local/bin/remmina#' \
+            "${desktop_file}"; \
     fi; \
 done
 

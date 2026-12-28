@@ -77,6 +77,8 @@ write_wrapper onboard /usr/bin/onboard
 write_wrapper onboard-settings /usr/bin/onboard-settings
 write_wrapper variety /usr/bin/variety
 write_wrapper remmina /usr/bin/remmina true
+write_wrapper remmina-file-wrapper /usr/bin/remmina true
+write_wrapper remmina-gnome /usr/bin/remmina true
 
 for desktop_file in \
     org.remmina.Remmina.desktop \
@@ -86,7 +88,12 @@ for desktop_file in \
     target="${APP_DIR}/${desktop_file}"
     if [ -f "${source}" ]; then
         cp -f "${source}" "${target}"
-        sed -i "s#^Exec=remmina#Exec=${BIN_DIR}/remmina#" "${target}"
+        sed -i \
+            -e "s#^Exec=remmina-file-wrapper#Exec=${BIN_DIR}/remmina-file-wrapper#" \
+            -e "s#^Exec=remmina-gnome#Exec=${BIN_DIR}/remmina-gnome#" \
+            -e "s#^Exec=remmina\\([[:space:]]\\|$\\)#Exec=${BIN_DIR}/remmina\\1#" \
+            -e "s#^Exec=/usr/bin/remmina#Exec=${BIN_DIR}/remmina#" \
+            "${target}"
     fi
 done
 
