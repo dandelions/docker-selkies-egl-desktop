@@ -11,6 +11,7 @@
 # /home/ubuntu may be mounted after the image was built. Copy the image's
 # application payload before any session service reads the application menu.
 /usr/local/bin/selkies-sync-user-apps
+/usr/local/bin/selkies-fix-desktop-apps || true
 user_local_target="${HOME}/.local"
 export PATH="${user_local_target}/bin:${PATH}"
 export XDG_DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"

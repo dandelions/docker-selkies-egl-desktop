@@ -259,6 +259,16 @@ RUN set -eux && \
         dpkg-deb -x /tmp/obsidian.deb /opt/selkies-user-local/opt/obsidian && \
         dpkg-deb -x /tmp/synology-drive.deb /opt/selkies-user-local/opt/synology-drive && \
         install -m 0644 -o 1000 -g 1000 \
+            /opt/selkies-user-local/opt/openidea/usr/share/icons/hicolor/256x256@2/apps/openidea.png \
+            /opt/selkies-user-local/share/icons/hicolor/256x256/apps/openidea.png && \
+        install -m 0644 -o 1000 -g 1000 \
+            /opt/selkies-user-local/opt/lx-music/usr/share/icons/hicolor/512x512/apps/lx-music-desktop.png \
+            /opt/selkies-user-local/share/icons/hicolor/512x512/apps/lx-music.png && \
+        install -m 0644 -o 1000 -g 1000 \
+            /opt/selkies-user-local/opt/obsidian/usr/share/icons/hicolor/512x512/apps/obsidian.png \
+            /opt/selkies-user-local/share/icons/hicolor/512x512/apps/obsidian.png && \
+
+        install -m 0644 -o 1000 -g 1000 \
             /opt/selkies-user-local/opt/synology-drive/opt/Synology/SynologyDrive/package/cloudstation/images/app_icon/Drive_512.png \
             /opt/selkies-user-local/share/icons/hicolor/512x512/apps/synology-drive.png && \
         install -m 0644 -o 1000 -g 1000 \
@@ -311,6 +321,7 @@ RUN set -eux && \
             '[Desktop Entry]' \
             'Name=OpenIDEA' \
             'Exec=/home/ubuntu/.local/bin/openidea %U' \
+            'Icon=openidea' \
             'Terminal=false' \
             'Type=Application' \
             'Categories=Development;' \
@@ -319,6 +330,7 @@ RUN set -eux && \
             '[Desktop Entry]' \
             'Name=LX Music' \
             'Exec=/home/ubuntu/.local/bin/lx-music %U' \
+            'Icon=lx-music' \
             'Terminal=false' \
             'Type=Application' \
             'Categories=AudioVideo;Audio;' \
@@ -327,6 +339,7 @@ RUN set -eux && \
             '[Desktop Entry]' \
             'Name=Obsidian' \
             'Exec=/home/ubuntu/.local/bin/obsidian %U' \
+            'Icon=obsidian' \
             'Terminal=false' \
             'Type=Application' \
             'StartupWMClass=md.obsidian.Obsidian' \
@@ -345,6 +358,7 @@ RUN set -eux && \
             '[Desktop Entry]' \
             'Name=pdg2pdf' \
             'Exec=/home/ubuntu/.local/bin/pdg2pdf-gui %F' \
+            'Icon=pdg2pdf-linux' \
             'Terminal=false' \
             'Type=Application' \
             'Categories=Graphics;Utility;' \
