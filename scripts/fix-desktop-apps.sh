@@ -58,7 +58,7 @@ EOF
 #!/bin/sh
 set -eu
 export PATH="${HELPER_DIR}:\${PATH}"
-gsettings set org.onboard.window docking-enabled true 2>/dev/null || true
+case " \$* " in *" --quirks "*|*" --quirks="*) ;; *) set -- --quirks metacity "\$@" ;; esac
 exec ${target} "\$@"
 EOF
     else

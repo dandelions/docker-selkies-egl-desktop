@@ -133,7 +133,7 @@ RUN set -eux && \
         'set -eu' \
         'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
         'export PATH="$helper_dir:$PATH"' \
-        'gsettings set org.onboard.window docking-enabled true 2>/dev/null || true' \
+        'case " $* " in *" --quirks "*|*" --quirks="*) ;; *) set -- --quirks metacity "$@" ;; esac' \
         'exec /usr/bin/onboard "$@"' \
         > /opt/selkies-user-local/bin/onboard && \
     printf '%s\n' '#!/bin/sh' \
