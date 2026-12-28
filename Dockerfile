@@ -307,6 +307,7 @@ RUN set -eux && \
         printf '%s\n' '#!/bin/sh' \
             'app_dir="/opt/selkies-user-local/opt/lx-music/opt/lx-music-desktop"' \
             'cd "$app_dir"' \
+            'case " $* " in *" --disable-gpu "*) ;; *) set -- --disable-gpu "$@" ;; esac' \
             'exec "$app_dir/lx-music-desktop" --no-sandbox "$@"' \
             > /opt/selkies-user-local/bin/lx-music && \
         printf '%s\n' '#!/bin/sh' \
@@ -365,7 +366,7 @@ RUN set -eux && \
         printf '%s\n' \
             '[Desktop Entry]' \
             'Name=LX Music' \
-            'Exec=/home/ubuntu/.local/bin/lx-music %U' \
+            'Exec=/home/ubuntu/.local/bin/lx-music --disable-gpu %U' \
             'Icon=lx-music' \
             'Terminal=false' \
             'Type=Application' \
