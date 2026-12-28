@@ -262,7 +262,8 @@ RUN set -eux && \
             /opt/selkies-user-local/opt/pdg2pdf \
             /opt/selkies-user-local/share/applications \
             /opt/selkies-user-local/share/icons/hicolor/256x256/apps \
-            /opt/selkies-user-local/share/icons/hicolor/512x512/apps && \
+            /opt/selkies-user-local/share/icons/hicolor/512x512/apps \
+            /opt/selkies-user-local/share/icons/hicolor/scalable/apps && \
         install -m 0644 -o 1000 -g 1000 \
             /tmp/squashfs-root/usr/share/icons/hicolor/512x512/apps/liveagent.png \
             /opt/selkies-user-local/share/icons/hicolor/512x512/apps/liveagent.png && \
@@ -291,6 +292,15 @@ RUN set -eux && \
             /opt/selkies-user-local/opt/synology-drive/opt/Synology/SynologyDrive/package/cloudstation/images/app_icon/Drive_256.png \
             /opt/selkies-user-local/share/icons/hicolor/256x256/apps/synology-drive.png && \
         dpkg-deb -x /tmp/pdg2pdf.deb /opt/selkies-user-local/opt/pdg2pdf && \
+        install -m 0644 -o 1000 -g 1000 \
+            /opt/selkies-user-local/opt/pdg2pdf/usr/share/icons/hicolor/512x512/apps/pdg2pdf-linux.png \
+            /opt/selkies-user-local/share/icons/hicolor/512x512/apps/pdg2pdf-linux.png && \
+        install -m 0644 -o 1000 -g 1000 \
+            /opt/selkies-user-local/opt/pdg2pdf/usr/share/icons/hicolor/scalable/apps/pdg2pdf-linux.svg \
+            /opt/selkies-user-local/share/icons/hicolor/scalable/apps/pdg2pdf-linux.svg && \
+        install -m 0644 -o 1000 -g 1000 \
+            /usr/lib/python3/dist-packages/variety/data/icons/scalable/apps/variety.svg \
+            /opt/selkies-user-local/share/icons/hicolor/scalable/apps/variety.svg && \
         printf '%s\n' '#!/bin/sh' \
             'exec "/opt/selkies-user-local/opt/openidea/usr/bin/openidea" "$@"' \
             > /opt/selkies-user-local/bin/openidea && \
@@ -309,6 +319,16 @@ RUN set -eux && \
             'cd "$app_dir"' \
             'exec "$app_dir/bin/launcher" "$@"' \
             > /opt/selkies-user-local/bin/synology-drive && \
+        printf '%s\n' \
+            '[Desktop Entry]' \
+            'Name=Variety' \
+            'Comment=Variety Wallpaper Changer' \
+            'Exec=/home/ubuntu/.local/bin/variety %U' \
+            'Icon=variety' \
+            'Terminal=false' \
+            'Type=Application' \
+            'Categories=Graphics;Utility;' \
+            > /opt/selkies-user-local/share/applications/variety.desktop && \
         printf '%s\n' '#!/bin/sh' \
             'set -eu' \
             'app_dir="/opt/selkies-user-local/opt/pdg2pdf/usr/lib/pdg2pdf"' \
