@@ -49,7 +49,6 @@ export LANG=zh_CN.UTF-8
 export LANGUAGE=zh_CN:zh
 export LC_ALL=zh_CN.UTF-8
 export LC_MESSAGES=zh_CN.UTF-8
-export LOCPATH=/usr/share/locale-langpack:/usr/share/locale
 export TEXTDOMAINDIR=/usr/share/locale-langpack
 export PATH="${HELPER_DIR}:\${PATH}"
 exec ${target} "\$@"
