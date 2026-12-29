@@ -73,7 +73,6 @@ RUN cd /tmp/xlibre && \
         -Dxvfb=true \
         -Dxephyr=false \
         -Dxnest=false \
-        -Dxwayland=false \
         -Dglamor=true \
         -Dtests=false \
         -Ddocs=false \
