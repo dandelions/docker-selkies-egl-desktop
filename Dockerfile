@@ -221,52 +221,35 @@ done
 RUN set -eux && \
     curl() { command curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 "$@"; } && \
     github_api() { curl -H 'Accept: application/vnd.github+json' "$@"; } && \
+    github_asset() { \
+        repo="$1" && \
+        pattern="$2" && \
+        output="$3" && \
+        asset_id="$(github_api "https://api.github.com/repos/${repo}/releases/latest" | \
+            jq -r --arg pattern "${pattern}" '.assets[] | select(.name | test($pattern)) | .id' | head -n 1)" && \
+        test -n "${asset_id}" && \
+        curl -H 'Accept: application/octet-stream' \
+            "https://api.github.com/repos/${repo}/releases/assets/${asset_id}" \
+            -o "${output}"; \
+    } && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
-        SCRCPY_URL="$(github_api \
-            https://api.github.com/repos/Genymobile/scrcpy/releases/latest | \
-            jq -r '.assets[] | select(.name | test("scrcpy-linux-x86_64.*\\.tar\\.gz$")) | .browser_download_url' | head -n 1)" && \
-        test -n "${SCRCPY_URL}" && \
-        curl --fail --location "${SCRCPY_URL}" -o /tmp/scrcpy.tar.gz && \
+        github_asset Genymobile/scrcpy 'scrcpy-linux-x86_64.*\\.tar\\.gz$' /tmp/scrcpy.tar.gz && \
         install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/opt/scrcpy && \
         tar -xzf /tmp/scrcpy.tar.gz -C /opt/selkies-user-local/opt/scrcpy --strip-components=1 && \
         ln -s /opt/selkies-user-local/opt/scrcpy/scrcpy /opt/selkies-user-local/bin/scrcpy && \
-        MAGPIE_URL="$(github_api \
-            https://api.github.com/repos/yetone/magpie/releases/latest | \
-            jq -r '.assets[] | select(.name == "magpie-linux-amd64") | .browser_download_url' | head -n 1)" && \
-        test -n "${MAGPIE_URL}" && \
-        curl --fail --location "${MAGPIE_URL}" -o /opt/selkies-user-local/bin/magpie && \
+        github_asset yetone/magpie '^magpie-linux-amd64$' /opt/selkies-user-local/bin/magpie && \
         chmod 0755 /opt/selkies-user-local/bin/magpie && \
-        LIVEAGENT_URL="$(github_api \
-            https://api.github.com/repos/Stack-Cairn/LiveAgent/releases/latest | \
-            jq -r '.assets[] | select(.name | endswith("Linux-x86_64.AppImage")) | .browser_download_url' | head -n 1)" && \
-        test -n "${LIVEAGENT_URL}" && \
-        curl --fail --location "${LIVEAGENT_URL}" -o /tmp/liveagent.AppImage && \
+        github_asset Stack-Cairn/LiveAgent 'Linux-x86_64\\.AppImage$' /tmp/liveagent.AppImage && \
         chmod 0755 /tmp/liveagent.AppImage && \
         (cd /tmp && ./liveagent.AppImage --appimage-extract >/dev/null) && \
         install -m 0755 -o 1000 -g 1000 /tmp/liveagent.AppImage /opt/selkies-user-local/bin/liveagent && \
-        OPENIDEA_URL="$(github_api \
-            https://api.github.com/repos/l0ng-ai/openidea/releases/latest | \
-            jq -r '.assets[] | select(.name | test("OpenIDEA_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
-        test -n "${OPENIDEA_URL}" && \
-        curl --fail --location "${OPENIDEA_URL}" -o /tmp/openidea.deb && \
-        LX_MUSIC_URL="$(github_api \
-            https://api.github.com/repos/lyswhut/lx-music-desktop/releases/latest | \
-            jq -r '.assets[] | select(.name | test("lx-music-desktop_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
-        test -n "${LX_MUSIC_URL}" && \
-        curl --fail --location "${LX_MUSIC_URL}" -o /tmp/lx-music.deb && \
-        OBSIDIAN_URL="$(github_api \
-            https://api.github.com/repos/obsidianmd/obsidian-releases/releases/latest | \
-            jq -r '.assets[] | select(.name | endswith("_amd64.deb")) | .browser_download_url' | head -n 1)" && \
-        test -n "${OBSIDIAN_URL}" && \
-        curl --fail --location "${OBSIDIAN_URL}" -o /tmp/obsidian.deb && \
+        github_asset l0ng-ai/openidea '^OpenIDEA_[0-9.]+_amd64\\.deb$' /tmp/openidea.deb && \
+        github_asset lyswhut/lx-music-desktop '^lx-music-desktop_[0-9.]+_amd64\\.deb$' /tmp/lx-music.deb && \
+        github_asset obsidianmd/obsidian-releases '_amd64\\.deb$' /tmp/obsidian.deb && \
         curl --fail --location \
             "https://global.synologydownload.com/download/Utility/SynologyDriveClient/4.0.3-17892/Ubuntu/Installer/synology-drive-client-17892.x86_64.deb" \
             -o /tmp/synology-drive.deb && \
-        PDG2PDF_URL="$(github_api \
-            https://api.github.com/repos/dandelions/pdg2pdf-linux/releases/latest | \
-            jq -r '.assets[] | select(.name | test("pdg2pdf-linux_[0-9.]+_amd64\\.deb$")) | .browser_download_url' | head -n 1)" && \
-        test -n "${PDG2PDF_URL}" && \
-        curl --fail --location "${PDG2PDF_URL}" -o /tmp/pdg2pdf.deb && \
+        github_asset dandelions/pdg2pdf-linux '^pdg2pdf-linux_[0-9.]+_amd64\\.deb$' /tmp/pdg2pdf.deb && \
         install -d -m 0755 -o 1000 -g 1000 \
             /opt/selkies-user-local/opt/openidea \
             /opt/selkies-user-local/opt/lx-music \
