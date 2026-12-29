@@ -3,97 +3,16 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 ARG BASE_IMAGE="ghcr.io/selkies-project/selkies-egl-desktop:26.04"
-ARG XLIBRE_COMMIT="b52cf1ad81a886fbab0e25dd1f2241ede8710334"
-
-FROM ${BASE_IMAGE} AS xlibre-build
-ARG XLIBRE_COMMIT
-USER root
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        autoconf \
-        automake \
-        bison \
-        flex \
-        g++ \
-        gcc \
-        git \
-        libaudit-dev \
-        libbsd-dev \
-        libdrm-dev \
-        libepoxy-dev \
-        libfontenc-dev \
-        libfontconfig1-dev \
-        libfreetype-dev \
-        libgbm-dev \
-        libglvnd-dev \
-        libpciaccess-dev \
-        libpixman-1-dev \
-        libselinux1-dev \
-        libsystemd-dev \
-        libunwind-dev \
-        libx11-dev \
-        libxau-dev \
-        libxcomposite-dev \
-        libxcvt-dev \
-        libxdamage-dev \
-        libxdmcp-dev \
-        libxext-dev \
-        libxfixes-dev \
-        libxfont-dev \
-        libxkbfile-dev \
-        libxkbcommon-dev \
-        libxrandr-dev \
-        libxrender-dev \
-        libxres-dev \
-        libxshmfence-dev \
-        libxtst-dev \
-        meson \
-        ninja-build \
-        pkg-config \
-        python3 \
-        x11proto-dev \
-        xutils-dev \
-        zlib1g-dev && \
-    rm -rf /var/lib/apt/lists/*
-
-RUN git clone https://github.com/X11Libre/xserver.git /tmp/xlibre && \
-    cd /tmp/xlibre && \
-    git checkout --detach "${XLIBRE_COMMIT}"
-
-COPY patches/xlibre/xlibre-xtest-input-queue.patch /tmp/xlibre-xtest-input-queue.patch
-RUN cd /tmp/xlibre && \
-    git apply /tmp/xlibre-xtest-input-queue.patch && \
-    meson setup build \
-        --prefix=/opt/selkies-xlibre \
-        --buildtype=release \
-        --wrap-mode=nodownload \
-        -Dxorg=false \
-        -Dxvfb=true \
-        -Dxephyr=false \
-        -Dxnest=false \
-        -Dglamor=true \
-        -Dtests=false \
-        -Ddocs=false \
-        -Ddevel-docs=false && \
-    ninja -C build && \
-    DESTDIR=/tmp/xlibre-install ninja -C build install
-
 FROM ${BASE_IMAGE}
 ARG APP_PAYLOAD_VERSION="local"
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-COPY --from=xlibre-build /tmp/xlibre-install/opt/selkies-xlibre /opt/selkies-xlibre
 ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/home/ubuntu/.local/bin:/opt/selkies-user-local/bin:${PATH} \
     APPIMAGE_EXTRACT_AND_RUN=1
 
 COPY --chown=1000:1000 services/ /etc/service/
-RUN test -x /opt/selkies-xlibre/bin/Xvfb && \
-    grep -q '^/usr/bin/Xvfb ' /etc/service/xvfb/run && \
-    sed -i 's#^/usr/bin/Xvfb #/opt/selkies-xlibre/bin/Xvfb #' /etc/service/xvfb/run
 COPY --chmod=755 scripts/fix-desktop-apps.sh /usr/local/bin/selkies-fix-desktop-apps
 COPY --chmod=755 scripts/selkies-watchdog.sh /usr/local/bin/selkies-watchdog
 COPY --chmod=755 scripts/selkies-input-diagnostics.sh /usr/local/bin/selkies-input-diagnostics
