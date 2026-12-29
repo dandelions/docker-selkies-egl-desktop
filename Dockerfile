@@ -233,23 +233,23 @@ RUN set -eux && \
             -o "${output}"; \
     } && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
-        github_asset Genymobile/scrcpy 'scrcpy-linux-x86_64.*\\.tar\\.gz$' /tmp/scrcpy.tar.gz && \
+        github_asset Genymobile/scrcpy 'scrcpy-linux-x86_64.*\.tar\.gz$' /tmp/scrcpy.tar.gz && \
         install -d -m 0755 -o 1000 -g 1000 /opt/selkies-user-local/opt/scrcpy && \
         tar -xzf /tmp/scrcpy.tar.gz -C /opt/selkies-user-local/opt/scrcpy --strip-components=1 && \
         ln -s /opt/selkies-user-local/opt/scrcpy/scrcpy /opt/selkies-user-local/bin/scrcpy && \
         github_asset yetone/magpie '^magpie-linux-amd64$' /opt/selkies-user-local/bin/magpie && \
         chmod 0755 /opt/selkies-user-local/bin/magpie && \
-        github_asset Stack-Cairn/LiveAgent 'Linux-x86_64\\.AppImage$' /tmp/liveagent.AppImage && \
+        github_asset Stack-Cairn/LiveAgent 'Linux-x86_64\.AppImage$' /tmp/liveagent.AppImage && \
         chmod 0755 /tmp/liveagent.AppImage && \
         (cd /tmp && ./liveagent.AppImage --appimage-extract >/dev/null) && \
         install -m 0755 -o 1000 -g 1000 /tmp/liveagent.AppImage /opt/selkies-user-local/bin/liveagent && \
-        github_asset l0ng-ai/openidea '^OpenIDEA_[0-9.]+_amd64\\.deb$' /tmp/openidea.deb && \
-        github_asset lyswhut/lx-music-desktop '^lx-music-desktop_[0-9.]+_amd64\\.deb$' /tmp/lx-music.deb && \
-        github_asset obsidianmd/obsidian-releases '_amd64\\.deb$' /tmp/obsidian.deb && \
+        github_asset l0ng-ai/openidea '^OpenIDEA_[0-9.]+_amd64\.deb$' /tmp/openidea.deb && \
+        github_asset lyswhut/lx-music-desktop '^lx-music-desktop_[0-9.]+_amd64\.deb$' /tmp/lx-music.deb && \
+        github_asset obsidianmd/obsidian-releases '_amd64\.deb$' /tmp/obsidian.deb && \
         curl --fail --location \
             "https://global.synologydownload.com/download/Utility/SynologyDriveClient/4.0.3-17892/Ubuntu/Installer/synology-drive-client-17892.x86_64.deb" \
             -o /tmp/synology-drive.deb && \
-        github_asset dandelions/pdg2pdf-linux '^pdg2pdf-linux_[0-9.]+_amd64\\.deb$' /tmp/pdg2pdf.deb && \
+        github_asset dandelions/pdg2pdf-linux '^pdg2pdf-linux_[0-9.]+_amd64\.deb$' /tmp/pdg2pdf.deb && \
         install -d -m 0755 -o 1000 -g 1000 \
             /opt/selkies-user-local/opt/openidea \
             /opt/selkies-user-local/opt/lx-music \
