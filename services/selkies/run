@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run Selkies through the video recovery watchdog.
+# Run Selkies with capture and input diagnostics.
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-ubuntu}"
 until [ -f "${XDG_RUNTIME_DIR}/container-env" ]; do sleep 0.5; done
 exec /usr/local/bin/selkies-watchdog

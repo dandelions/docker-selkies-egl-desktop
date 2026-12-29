@@ -155,6 +155,8 @@ Self-hosted WebRTC needs a [TURN server](https://github.com/selkies-project/selk
 
 ## Troubleshooting
 
+`STOP_VIDEO` means that the browser requested a pause, for example when its tab is hidden. It does not restart the service; `SELKIES_VIDEO_STOP_TIMEOUT` is no longer used. The log monitor still collects diagnostics on capture or input errors, and s6 restarts Selkies if the process exits without restarting Xvfb or Plasma. A frozen foreground tab with a still-running Selkies process is not automatically detected by this monitor.
+
 ### The container does not work with an NVIDIA GPU.
 
 <details markdown>
