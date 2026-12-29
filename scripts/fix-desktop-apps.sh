@@ -51,7 +51,7 @@ export LC_ALL=zh_CN.UTF-8
 export LC_MESSAGES=zh_CN.UTF-8
 export TEXTDOMAINDIR=/usr/share/locale-langpack
 export PATH="${HELPER_DIR}:\${PATH}"
-dpi="\$(xrdb -query 2>/dev/null | sed -n '\''s/^Xft.dpi:[[:space:]]*//p'\'' | head -n 1)"
+dpi="\$(xrdb -query 2>/dev/null | grep -m 1 Xft.dpi | cut -d: -f2)"
 if [ -n "\${dpi}" ]; then
     scale=\$(( (dpi + 48) / 96 ))
     [ "\${scale}" -lt 1 ] && scale=1
