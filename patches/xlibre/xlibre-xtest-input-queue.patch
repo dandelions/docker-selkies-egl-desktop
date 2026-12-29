@@ -1,0 +1,19 @@
+diff --git a/Xext/xtest/xtest.c b/Xext/xtest/xtest.c
+index 62fa555..49efe52 100644
+--- a/Xext/xtest/xtest.c
++++ b/Xext/xtest/xtest.c
+@@ -167,8 +167,13 @@ XTestDeviceSendEvents(DeviceIntPtr dev,
+         break;
+     }
+ 
++    /* Route synthetic events through the normal input queue. This preserves
++     * the slave-to-master pointer update and core event delivery sequence. */
++    input_lock();
+     for (i = 0; i < nevents; i++)
+-        mieqProcessDeviceEvent(dev, &xtest_evlist[i], miPointerGetScreen(inputInfo.pointer));
++        mieqEnqueue(dev, &xtest_evlist[i]);
++    input_unlock();
++    mieqProcessInputEvents();
+ }
+ 
+ static int
