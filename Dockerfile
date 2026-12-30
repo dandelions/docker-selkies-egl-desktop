@@ -4,6 +4,24 @@
 
 ARG BASE_IMAGE="ghcr.io/selkies-project/selkies-egl-desktop:26.04"
 ARG XLIBRE_VERSION="xlibre-xserver-25.2.4"
+ARG SELKIES_WEB_VERSION="2.3.2"
+
+FROM node:22-bookworm AS selkies-web-build
+ARG SELKIES_WEB_VERSION
+WORKDIR /tmp/selkies-web
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl git && \
+    rm -rf /var/lib/apt/lists/* && \
+    curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 \
+        "https://github.com/selkies-project/selkies/archive/refs/tags/${SELKIES_WEB_VERSION}.tar.gz" \
+        -o /tmp/selkies-web.tar.gz && \
+    tar -xzf /tmp/selkies-web.tar.gz --strip-components=1 && \
+    rm /tmp/selkies-web.tar.gz
+COPY patches/selkies-web/visible-video-recovery.patch /tmp/visible-video-recovery.patch
+RUN git apply /tmp/visible-video-recovery.patch && \
+    sh scripts/ci/build-web.sh && \
+    mkdir -p /opt/selkies-web && \
+    cp -a dist/web/. /opt/selkies-web/
 
 FROM ${BASE_IMAGE} AS xlibre-build
 ARG XLIBRE_VERSION
@@ -79,12 +97,13 @@ ARG APP_PAYLOAD_VERSION="local"
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+COPY --from=xlibre-build /tmp/xlibre-install/opt/selkies-xlibre /opt/selkies-xlibre
+COPY --from=selkies-web-build /opt/selkies-web /opt/selkies-web
 ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/home/ubuntu/.local/bin:/opt/selkies-user-local/bin:${PATH} \
     APPIMAGE_EXTRACT_AND_RUN=1
 
 COPY --chown=1000:1000 services/ /etc/service/
-COPY --from=xlibre-build /tmp/xlibre-install/opt/selkies-xlibre /opt/selkies-xlibre
 COPY --chmod=755 scripts/selkies-xvfb-selector.sh /usr/local/bin/selkies-xvfb-selector
 RUN grep -q '^/usr/bin/Xvfb ' /etc/service/xvfb/run && \
     sed -i 's#^/usr/bin/Xvfb #/usr/local/bin/selkies-xvfb-selector #' /etc/service/xvfb/run

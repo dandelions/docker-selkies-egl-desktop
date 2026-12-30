@@ -1,0 +1,22 @@
+diff --git a/web/selkies-web-core/selkies-ws-core.ts b/web/selkies-web-core/selkies-ws-core.ts
+index 5bf9031..7f3a2ae 100644
+--- a/web/selkies-web-core/selkies-ws-core.ts
++++ b/web/selkies-web-core/selkies-ws-core.ts
+@@ -9657,9 +9657,16 @@
+           window.postMessage({ type: 'pipelineStatusUpdate', video: true }, window.location.origin);
+         }
+         else if (event.data === 'VIDEO_STOPPED' && !isSharedMode) {
+-          console.log("Client: Received VIDEO_STOPPED. Updating isVideoPipelineActive=false. Expecting PIPELINE_RESETTING from server for full state reset.");
++          console.log("Client: Received VIDEO_STOPPED.");
+           isVideoPipelineActive = false;
+           window.postMessage({ type: 'pipelineStatusUpdate', video: false }, window.location.origin);
++          if (!document.hidden && websocket && websocket.readyState === WebSocket.OPEN) {
++            console.warn("Client: VIDEO_STOPPED while page is visible; requesting START_VIDEO recovery.");
++            isVideoPipelineActive = true;
++            try { websocket.send('START_VIDEO'); } catch (_) { /* onclose path owns recovery */ }
++            armStartVideoWatchdog();
++            window.postMessage({ type: 'pipelineStatusUpdate', video: true }, window.location.origin);
++          }
+         }
+         else if (event.data.startsWith('PIPELINE_RESETTING ')) {
+             const parts = event.data.split(' ');
