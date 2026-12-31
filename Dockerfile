@@ -168,6 +168,7 @@ RUN set -eux && \
         kde-config-fcitx5 \
         variety \
         flameshot \
+        krdc \
         remmina \
         remmina-plugin-rdp \
         remmina-plugin-vnc \
