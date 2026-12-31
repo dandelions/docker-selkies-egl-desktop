@@ -116,6 +116,7 @@ Everything Selkies reads is an environment variable named in [`docs/settings.md`
 | `SELKIES_AUTO_GPU` | `true` | Which GPU the session renders on when the container was given several |
 | `SELKIES_COMMAND_ENABLED` | `true` | The command channel behind the dashboard's apps panel; `false` disables it |
 | `START_PLASMA` | `true` | `false` runs the display server with kwin alone, no Plasma shell: a single application started from the apps panel or an attached shell is managed, resized, and maximized without a desktop around it |
+| `SELKIES_ONBOARD_USE_XINPUT` | `false` | `true` restores Onboard's global XInput listener; the default uses GTK events for the keyboard window to avoid the XInput path that can stall this X11 desktop |
 
 The video encoder, the video and audio bitrates, the frame rate, and the UI scaling are chosen from the web interface and are not set in the environment; a single value in `SELKIES_ENCODER` or `SELKIES_SCALING_DPI` locks that choice.
 

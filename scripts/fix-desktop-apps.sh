@@ -64,8 +64,7 @@ EOF
 #!/bin/sh
 set -eu
 export PATH="${HELPER_DIR}:\${PATH}"
-case " \$* " in *" --quirks "*|*" --quirks="*) ;; *) set -- --quirks metacity "\$@" ;; esac
-exec ${target} "\$@"
+exec /usr/local/bin/selkies-onboard-wrapper "\$@"
 EOF
     else
         cat > "${BIN_DIR}/${name}" <<EOF

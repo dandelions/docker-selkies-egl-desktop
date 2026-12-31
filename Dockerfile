@@ -18,7 +18,9 @@ RUN apt-get update && \
     tar -xzf /tmp/selkies-web.tar.gz --strip-components=1 && \
     rm /tmp/selkies-web.tar.gz
 COPY patches/selkies-web/apply-visible-video-recovery.py /tmp/apply-visible-video-recovery.py
+COPY patches/selkies-web/apply-mobile-ime-input.py /tmp/apply-mobile-ime-input.py
 RUN python3 /tmp/apply-visible-video-recovery.py && \
+    python3 /tmp/apply-mobile-ime-input.py && \
     sh scripts/ci/build-web.sh && \
     mkdir -p /opt/selkies-web && \
     cp -a dist/web/. /opt/selkies-web/
@@ -108,6 +110,7 @@ COPY --chmod=755 scripts/selkies-xvfb-selector.sh /usr/local/bin/selkies-xvfb-se
 RUN grep -q '^/usr/bin/Xvfb ' /etc/service/xvfb/run && \
     sed -i 's#^/usr/bin/Xvfb #/usr/local/bin/selkies-xvfb-selector #' /etc/service/xvfb/run
 COPY --chmod=755 scripts/fix-desktop-apps.sh /usr/local/bin/selkies-fix-desktop-apps
+COPY --chmod=755 scripts/selkies-onboard-wrapper.sh /usr/local/bin/selkies-onboard-wrapper
 COPY --chmod=755 scripts/selkies-watchdog.sh /usr/local/bin/selkies-watchdog
 COPY --chmod=755 scripts/selkies-input-diagnostics.sh /usr/local/bin/selkies-input-diagnostics
 ENV SELKIES_USER_APPS_VERSION="${APP_PAYLOAD_VERSION}"
@@ -230,8 +233,7 @@ RUN set -eux && \
         'set -eu' \
         'helper_dir="$HOME/.local/lib/onboard-bwrap"' \
         'export PATH="$helper_dir:$PATH"' \
-        'case " $* " in *" --quirks "*|*" --quirks="*) ;; *) set -- --quirks metacity "$@" ;; esac' \
-        'exec /usr/bin/onboard "$@"' \
+        'exec /usr/local/bin/selkies-onboard-wrapper "$@"' \
         > /opt/selkies-user-local/bin/onboard && \
     printf '%s\n' '#!/bin/sh' \
         'set -eu' \
