@@ -17,8 +17,8 @@ RUN apt-get update && \
         -o /tmp/selkies-web.tar.gz && \
     tar -xzf /tmp/selkies-web.tar.gz --strip-components=1 && \
     rm /tmp/selkies-web.tar.gz
-COPY patches/selkies-web/visible-video-recovery.patch /tmp/visible-video-recovery.patch
-RUN git apply /tmp/visible-video-recovery.patch && \
+COPY patches/selkies-web/apply-visible-video-recovery.py /tmp/apply-visible-video-recovery.py
+RUN python3 /tmp/apply-visible-video-recovery.py && \
     sh scripts/ci/build-web.sh && \
     mkdir -p /opt/selkies-web && \
     cp -a dist/web/. /opt/selkies-web/
