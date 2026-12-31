@@ -1,22 +1,83 @@
-diff --git a/web/selkies-web-core/selkies-ws-core.ts b/web/selkies-web-core/selkies-ws-core.ts
-index 5bf9031..7f3a2ae 100644
 --- a/web/selkies-web-core/selkies-ws-core.ts
 +++ b/web/selkies-web-core/selkies-ws-core.ts
-@@ -9657,9 +9657,16 @@
-           window.postMessage({ type: 'pipelineStatusUpdate', video: true }, window.location.origin);
-         }
-         else if (event.data === 'VIDEO_STOPPED' && !isSharedMode) {
--          console.log("Client: Received VIDEO_STOPPED. Updating isVideoPipelineActive=false. Expecting PIPELINE_RESETTING from server for full state reset.");
-+          console.log("Client: Received VIDEO_STOPPED.");
-           isVideoPipelineActive = false;
+@@ -5296,12 +5296,34 @@
+  * again, and video the user stopped is stopped on this socket too.
+  * @returns
+  */
++/**
++ * Send a video stop only for an intentional pause or a hidden page. A visible
++ * controller that has not explicitly disabled video must remain streaming;
++ * this also logs the source so a browser state transition can be diagnosed.
++ */
++function sendVideoStop(reason: string): boolean {
++  const userStopped = pipelinesToggledByUser.has('video');
++  console.warn(`[video] STOP_VIDEO request reason=${reason} hidden=${document.hidden} active=${isVideoPipelineActive} shared=${isSharedMode} user=${userStopped}`);
++  if (!websocket || websocket.readyState !== WebSocket.OPEN) return false;
++  if (!document.hidden && !isSharedMode && !userStopped && isVideoPipelineActive) {
++    console.warn(`[video] STOP_VIDEO blocked while the controller page is visible (reason=${reason}).`);
++    return false;
++  }
++  try {
++    websocket.send('STOP_VIDEO');
++    return true;
++  } catch (error) {
++    console.warn(`[video] STOP_VIDEO send failed (reason=${reason}).`, error);
++    return false;
++  }
++}
++
+ function resumeCarriedPipelines(): void {
+   const carried = carriedPipelines;
+   carriedPipelines = null;
+   if (!carried || isSharedMode) return;
+-  if (carried.toggled.has('video') && !carried.video && websocket && websocket.readyState === WebSocket.OPEN) {
+-    websocket.send('STOP_VIDEO');
++  if (carried.toggled.has('video') && !carried.video && document.hidden && websocket && websocket.readyState === WebSocket.OPEN) {
++    sendVideoStop('carried user video pause');
+   }
+   if (carried.microphone) void startMicrophoneCapture();
+   if (carried.webcam) startWebcamCapture();
+@@ -5710,7 +5732,7 @@
+   };
+   const untouched = (pipeline: string): boolean => !pipelinesToggledByUser.has(pipeline);
+   let sidebarChanged = false;
+-  if (untouched('video') && !startsOn('video_on_start', true) && isVideoPipelineActive) {
++  if (untouched('video') && !startsOn('video_on_start', true) && document.hidden && isVideoPipelineActive) {
+     isVideoPipelineActive = false;
+     hideStreamOverlay();
+     window.postMessage({ type: 'pipelineStatusUpdate', video: false }, window.location.origin);
+@@ -6779,7 +6801,7 @@
+    */
+   const pauseVideoForHiddenTab = (): void => {
+     if (!websocket || websocket.readyState !== WebSocket.OPEN || !isVideoPipelineActive) return;
+-    websocket.send('STOP_VIDEO');
++    sendVideoStop('tab hidden');
+     isVideoPipelineActive = false;
+     videoPausedForHiddenTab = true;
+     resumedFrame.paused();
+@@ -6812,7 +6834,7 @@
+         if (!sharedVideoPaused) {
+           sharedVideoPaused = true;
+           resumedFrame.paused();
+-          try { websocket.send('STOP_VIDEO'); } catch (_) {}
++          sendVideoStop('shared tab hidden');
+           clearVideoCanvasVisually();
            window.postMessage({ type: 'pipelineStatusUpdate', video: false }, window.location.origin);
-+          if (!document.hidden && websocket && websocket.readyState === WebSocket.OPEN) {
-+            console.warn("Client: VIDEO_STOPPED while page is visible; requesting START_VIDEO recovery.");
-+            isVideoPipelineActive = true;
-+            try { websocket.send('START_VIDEO'); } catch (_) { /* onclose path owns recovery */ }
-+            armStartVideoWatchdog();
-+            window.postMessage({ type: 'pipelineStatusUpdate', video: true }, window.location.origin);
-+          }
-         }
-         else if (event.data.startsWith('PIPELINE_RESETTING ')) {
-             const parts = event.data.split(' ');
+           console.log("Shared mode: tab hidden, sent STOP_VIDEO to pause this viewer's feed.");
+@@ -9111,7 +9133,7 @@
+                 sharedClientState = 'ready';
+                 if (websocket && websocket.readyState === WebSocket.OPEN) {
+-                     websocket.send('STOP_VIDEO');
++                     sendVideoStop('shared initial state');
+                      setTimeout((): void => {
+                         if (websocket && websocket.readyState === WebSocket.OPEN) {
+                             if (document.hidden) {
+@@ -9247,7 +9269,7 @@
+             console.log("Shared mode: Received 'MODE websockets'. Requesting initial stream with STOP/START_VIDEO. State: ready.");
+             armSharedStallWatchdog();
+             if (websocket && websocket.readyState === WebSocket.OPEN) {
+-                 websocket.send('STOP_VIDEO');
++                 if (document.hidden) websocket.send('STOP_VIDEO');
+                  setTimeout((): void => {
+                     if (websocket && websocket.readyState === WebSocket.OPEN) {
+                         if (document.hidden) {
