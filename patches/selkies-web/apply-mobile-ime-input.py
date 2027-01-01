@@ -33,13 +33,16 @@ if "Keep the Android Gboard assist field's native keyup path intact." not in sou
         raise SystemExit("_handleKeyUp marker not found")
     source = source.replace(keyup_marker, keyup_replacement, 1)
 
+assist_path = Path("web/selkies-web-core/lib/virtual-keyboard.ts")
+assist_source = assist_path.read_text()
 assist_marker = """  field.type = 'search';
 """
 assist_replacement = """  field.type = 'text';
 """
-if "field.type = 'text';" not in source:
-    if assist_marker not in source:
+if "field.type = 'text';" not in assist_source:
+    if assist_marker not in assist_source:
         raise SystemExit("keyboard assist type marker not found")
-    source = source.replace(assist_marker, assist_replacement, 1)
+    assist_source = assist_source.replace(assist_marker, assist_replacement, 1)
 
 path.write_text(source)
+assist_path.write_text(assist_source)
