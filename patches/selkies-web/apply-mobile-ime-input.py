@@ -10,7 +10,8 @@ keydown_replacement = """    _handleKeyDown(event: KeyboardEvent): void {
         // The Android Gboard assist field must receive native key events. The
         // input/composition listeners below carry its committed text; stopping
         // keydown here can drop the first Pinyin character after the keyboard opens.
-        if (this.keyboardInputAssist && event.target === this.keyboardInputAssist) return;
+        if (this.keyboardInputAssist && event.target === this.keyboardInputAssist &&
+            event.key !== 'Backspace' && event.key !== 'Delete') return;
         this._noteKeyPress(event);
 """
 if "The Android Gboard assist field must receive native key events." not in source:
@@ -23,7 +24,8 @@ keyup_marker = """    _handleKeyUp(event: KeyboardEvent): void {
 """
 keyup_replacement = """    _handleKeyUp(event: KeyboardEvent): void {
         // Keep the Android Gboard assist field's native keyup path intact.
-        if (this.keyboardInputAssist && event.target === this.keyboardInputAssist) return;
+        if (this.keyboardInputAssist && event.target === this.keyboardInputAssist &&
+            event.key !== 'Backspace' && event.key !== 'Delete') return;
         if (this._targetHasClass(event.target, WHITELIST_CLASS)) {
 """
 if "Keep the Android Gboard assist field's native keyup path intact." not in source:
