@@ -33,4 +33,13 @@ if "Keep the Android Gboard assist field's native keyup path intact." not in sou
         raise SystemExit("_handleKeyUp marker not found")
     source = source.replace(keyup_marker, keyup_replacement, 1)
 
+assist_marker = """  field.type = 'search';
+"""
+assist_replacement = """  field.type = 'text';
+"""
+if "field.type = 'text';" not in source:
+    if assist_marker not in source:
+        raise SystemExit("keyboard assist type marker not found")
+    source = source.replace(assist_marker, assist_replacement, 1)
+
 path.write_text(source)
