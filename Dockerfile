@@ -111,6 +111,7 @@ RUN grep -q '^/usr/bin/Xvfb ' /etc/service/xvfb/run && \
     sed -i 's#^/usr/bin/Xvfb #/usr/local/bin/selkies-xvfb-selector #' /etc/service/xvfb/run
 COPY --chmod=755 scripts/fix-desktop-apps.sh /usr/local/bin/selkies-fix-desktop-apps
 COPY --chmod=755 scripts/selkies-onboard-wrapper.sh /usr/local/bin/selkies-onboard-wrapper
+COPY --chmod=755 scripts/selkies-chrome-wrapper.sh /usr/local/bin/selkies-chrome-wrapper
 COPY --chmod=755 scripts/selkies-watchdog.sh /usr/local/bin/selkies-watchdog
 COPY --chmod=755 scripts/selkies-input-diagnostics.sh /usr/local/bin/selkies-input-diagnostics
 ENV SELKIES_USER_APPS_VERSION="${APP_PAYLOAD_VERSION}"
@@ -223,6 +224,9 @@ RUN set -eux && \
         libxkbcommon-x11-0 && \
     locale-gen zh_CN.UTF-8 && \
     update-locale LANG=zh_CN.UTF-8 && \
+    if [ -f /etc/xdg/autostart/google-chrome.desktop ]; then \
+        sed -i 's#^Exec=/usr/bin/google-chrome-stable %U#Exec=/usr/local/bin/selkies-chrome-wrapper %U#' /etc/xdg/autostart/google-chrome.desktop; \
+    fi && \
     install -d -m 0755 /usr/share/locale/zh_CN/LC_MESSAGES && \
     if [ -f /usr/share/locale-langpack/zh_CN/LC_MESSAGES/remmina.mo ]; then \
         cp -f /usr/share/locale-langpack/zh_CN/LC_MESSAGES/remmina.mo \
