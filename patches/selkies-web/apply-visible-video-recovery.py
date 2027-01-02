@@ -57,6 +57,25 @@ replacements = [
         "                 websocket.send('STOP_VIDEO');\n                 setTimeout((): void => {",
         "                 if (document.hidden) websocket.send('STOP_VIDEO');\n                 setTimeout((): void => {",
     ),
+    (
+        """        else if (event.data === 'VIDEO_STOPPED' && !isSharedMode) {
+          console.log(\"Client: Received VIDEO_STOPPED. Updating isVideoPipelineActive=false. Expecting PIPELINE_RESETTING from server for full state reset.\");
+          isVideoPipelineActive = false;
+          window.postMessage({ type: 'pipelineStatusUpdate', video: false }, window.location.origin);
+        }""",
+        """        else if (event.data === 'VIDEO_STOPPED' && !isSharedMode) {
+          console.log(\"Client: Received VIDEO_STOPPED. Updating isVideoPipelineActive=false. Expecting PIPELINE_RESETTING from server for full state reset.\");
+          isVideoPipelineActive = false;
+          window.postMessage({ type: 'pipelineStatusUpdate', video: false }, window.location.origin);
+          if (!document.hidden && !pipelinesToggledByUser.has('video') && websocket && websocket.readyState === WebSocket.OPEN) {
+            console.warn(\"Client: VIDEO_STOPPED arrived while the controller page is visible; requesting START_VIDEO recovery.\");
+            try {
+              websocket.send('START_VIDEO');
+              armStartVideoWatchdog();
+            } catch (_) {}
+          }
+        }""",
+    ),
 ]
 for old, new in replacements:
     if old in source:
