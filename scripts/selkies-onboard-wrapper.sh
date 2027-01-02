@@ -2,8 +2,13 @@
 # Start Onboard without registering its global XInput listener by default.
 set -eu
 
-if [ "${SELKIES_ONBOARD_USE_XINPUT:-false}" != "true" ] && command -v gsettings >/dev/null 2>&1; then
-    gsettings set org.onboard.keyboard input-event-source GTK >/dev/null 2>&1 || true
+if command -v gsettings >/dev/null 2>&1; then
+    if [ "${SELKIES_ONBOARD_USE_XINPUT:-false}" != "true" ]; then
+        gsettings set org.onboard.keyboard input-event-source GTK >/dev/null 2>&1 || true
+    fi
+    if [ "${SELKIES_ONBOARD_USE_XTEST:-false}" != "true" ]; then
+        gsettings set org.onboard.keyboard key-synth AT-SPI >/dev/null 2>&1 || true
+    fi
 fi
 
 input_source=unknown
